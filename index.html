@@ -456,6 +456,10 @@ body{background:#f4f7fb;color:#172033;font-family:Arial,Helvetica,sans-serif}
 #rekonFrame{display:block;width:100%;height:calc(100vh - 38px);min-height:720px;border:0;background:#fff;}
 
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#102a4c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <div class="main-tabbar">
@@ -2976,6 +2980,19 @@ try { window.toggleDropdown = toggleDropdown; } catch(e){}
     try{await pulihkan(await f.text());alert('Restore berhasil. Halaman akan dimuat ulang.');location.reload()}
     catch(err){alert('Restore gagal: '+err.message)}
   };
+})();
+</script>
+<script>
+(function(){
+  if(!('serviceWorker' in navigator)||!/^https?:/.test(location.protocol))return;
+  navigator.serviceWorker.register('sw.js').catch(console.warn);
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();  // minta data tidak dihapus otomatis
+  var janji,b=document.createElement('button');b.type='button';b.textContent='📲 Install';b.hidden=true;
+  b.style.cssText='margin-left:6px;padding:4px 10px;font:600 11px system-ui;border:0;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer';
+  document.querySelector('.main-tabbar').appendChild(b);
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();janji=e;b.hidden=false});
+  b.onclick=function(){if(janji){janji.prompt();janji=null;b.hidden=true}};
+  window.addEventListener('appinstalled',function(){b.hidden=true});
 })();
 </script>
 </body>
