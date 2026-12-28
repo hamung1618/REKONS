@@ -2228,7 +2228,9 @@ function extractSheet(ws,name){
       if(bs==='CASH DROPPING'){jenis='CASH DROPPING';continue}
       if(bs==='TOTAL'){curSales='';curPenerima='';continue}
     }
-    if(!jenis || typeof b!=='number')continue;
+    // kolom NO boleh kosong asalkan No Faktur berupa angka
+    const tanpaNo=(b==null||String(b).trim()==='') && /^\d{6,}$/.test(String(row[3]??'').trim());
+    if(!jenis || (typeof b!=='number' && !tanpaNo))continue;
     const faktur=row[3]; if(faktur==null || String(faktur).trim()==='')continue;
     if(row[2]!=null && String(row[2]).trim()!==''){const p=parseSales(row[2]);curSales=p.sales;curPenerima=p.penerima}
     const mcash=num(row[9]),mtrans=num(row[10]),rcash=num(row[11]),rtrans=num(row[12]);
