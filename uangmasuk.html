@@ -264,6 +264,8 @@ body{background:#f4f7fb;color:#172033;font-family:Arial,Helvetica,sans-serif}
     margin-bottom: 12px;
     width: 100%;
 }
+#tab-uangmasuk .kpis.kpi-hidden{ display: none !important; }
+#tab-uangmasuk #toggleKpiBtn{ font-size: 10px; padding: 6px 10px; box-shadow: none; }
 #tab-uangmasuk .kpi{
     background: var(--card);
     border: 1px solid #dce4ec;
@@ -487,7 +489,8 @@ body{background:#f4f7fb;color:#172033;font-family:Arial,Helvetica,sans-serif}
     <button class="tab" data-tab="harian">📅 Data Harian</button>
     <button class="tab" data-tab="bulanan">📅 Data Bulanan</button>
     <button class="tab" data-tab="rekap">📈 Rekap Sales</button>
-    <div class="dropdown" style="margin-left:auto">
+    <button id="toggleKpiBtn" class="action light" style="margin-left:auto" title="Sembunyikan/Tampilkan KPI">👁️ Sembunyikan KPI</button>
+    <div class="dropdown">
       <button onclick="toggleDropdown()" class="dropbtn">☰ MENU AKSI</button>
       <div id="myDropdown" class="dropdown-content">
         <label class="file-btn">📂 Pilih File Excel<input id="fileInput" type="file" accept=".xlsx,.xls"></label>
@@ -1096,6 +1099,22 @@ window.onclick = function(event) {
       }
     }
   }
+}
+
+// ===== Toggle KPI Cards =====
+const KPI_KEY='um_kpi_visible';
+const kpiSection=document.querySelector('#tab-uangmasuk .kpis');
+const toggleKpiBtn=document.getElementById('toggleKpiBtn');
+function setKpiVisibility(visible){
+    if(!kpiSection) return;
+    if(visible) kpiSection.classList.remove('kpi-hidden');
+    else kpiSection.classList.add('kpi-hidden');
+    if(toggleKpiBtn) toggleKpiBtn.textContent = visible ? '👁️ Sembunyikan KPI' : '👁️ Tampilkan KPI';
+    try{ localStorage.setItem(KPI_KEY, visible ? '1' : '0'); }catch(e){}
+}
+if(toggleKpiBtn){
+    toggleKpiBtn.onclick = () => setKpiVisibility(kpiSection.classList.contains('kpi-hidden'));
+    try{ if(localStorage.getItem(KPI_KEY)==='0') setKpiVisibility(false); }catch(e){}
 }
 
 try { window.toggleDropdown = toggleDropdown; } catch(e){}
