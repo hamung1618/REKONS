@@ -1,0 +1,1950 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penjualan - REKONS</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dexie@3.2.4/dist/dexie.min.js"></script>
+<style>
+body{font-size:13px}
+button,input,select,textarea{font-size:11px}
+
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#f4f7fb;color:#172033;font-family:Arial,Helvetica,sans-serif}
+.main-tabbar{position:sticky;top:0;z-index:1500;display:flex;gap:5px;align-items:center;
+  padding:3px 12px;background:#0f2c4d;border-bottom:1px solid #0c2340;
+  box-shadow:0 1px 2px rgba(0,0,0,.16)}
+.main-tab{appearance:none;text-decoration:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);
+  color:#dbe7f5;font-size:10px;font-weight:600;padding:2px 11px;border-radius:6px;cursor:pointer;
+  line-height:1.3;letter-spacing:.01em;transition:background .15s,color .15s,border-color .15s}
+.main-tab:hover{background:rgba(255,255,255,.2);color:#fff}
+.main-tab.active{background:#fff;color:#0f2c4d;border-color:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.main-panel{display:none}
+.main-panel.active{display:block}
+@media(max-width:520px){.main-tab{font-size:9px;padding:2px 8px}.main-tabbar{padding:2px 8px}}
+
+/* ===== styles: tab Penjualan ===== */
+#tab-penjualan{font-family:Arial;margin:0;background:#f4f7fb;color:#172033}
+#tab-penjualan header{background:#305496;color:#fff;padding:4px 14px}
+#tab-penjualan .wrap{max-width:1600px;margin:auto}
+#tab-penjualan .header-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tab-penjualan .header-left h2{margin:0;font-size:0.85rem;line-height:1.15}
+#tab-penjualan .header-left .sub{font-size:9.5px;opacity:.9;margin-top:0}
+#tab-penjualan .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+#tab-penjualan .kpi{position:relative;background:linear-gradient(145deg,#ffffff 0%,#f0f6ff 100%);border:1px solid transparent;border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px rgba(47,110,180,.12),0 4px 16px rgba(31,78,120,.08),inset 0 1px 0 rgba(255,255,255,.9);overflow:hidden;transition:transform .2s,box-shadow .2s}
+#tab-penjualan .kpi::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(48,84,150,.06) 0%,transparent 50%,rgba(80,160,255,.05) 100%);pointer-events:none}
+#tab-penjualan .kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#305496,#5b9bd5,#305496);opacity:.7}
+#tab-penjualan .kpi:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(47,110,180,.22),0 8px 24px rgba(31,78,120,.14),0 0 20px rgba(91,155,213,.15)}
+#tab-penjualan .kpi small{color:#64748b;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;position:relative;z-index:1}
+#tab-penjualan .kpi b{display:block;font-size:13.5px;margin-top:4px;line-height:1.2;color:#0f172a;font-weight:700;letter-spacing:-.01em;position:relative;z-index:1}
+@media(max-width:900px){
+#tab-penjualan .kpis{grid-template-columns:repeat(2,1fr)}
+}
+#tab-penjualan .tablebox{overflow:auto;max-height:68vh;position:relative}
+#tab-penjualan .vrow{contain:layout style paint;content-visibility:auto}
+#tab-penjualan .vrow td{height:34px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-penjualan .vspace td{padding:0!important;border:0!important}
+#tab-penjualan .vfootwrap{overflow:hidden;width:100%;margin-top:2px}
+#tab-penjualan .vfoot{width:100%;min-width:1100px;font-size:10px;border-collapse:collapse;table-layout:fixed}
+#tab-penjualan table{border-collapse:collapse;width:100%;min-width:1100px;font-size:10px}
+#tab-penjualan th{background:#1f4e78;color:#fff;position:sticky;top:0;padding:8px;border:1px solid #b8c5d4}
+#tab-penjualan td{padding:7px;border:1px solid #d6dde6;white-space:nowrap}
+#tab-penjualan td.num{text-align:right}
+#tab-penjualan tfoot td{background:#ffe699;font-weight:bold}
+#tab-penjualan tr.cancelled td{background:#fef2f2 !important;color:#94a3b8;text-decoration:line-through}
+#tab-penjualan .badge-batal{display:inline-block;background:#dc2626;color:#fff;font-size:8px;padding:1px 5px;border-radius:4px;font-weight:800;letter-spacing:.06em;margin-right:5px;text-decoration:none;vertical-align:middle}
+#tab-penjualan tr.faktur-row{cursor:pointer}
+#tab-penjualan tr.faktur-row:hover td{background:#e8f2ff}
+#tab-penjualan .tabs{display:flex;gap:5px;margin:4px 0 14px;flex-wrap:wrap;align-items:center;
+  padding:7px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;
+  box-shadow:0 1px 3px rgba(31,78,120,.05)}
+#tab-penjualan .tabs button{background:transparent;color:#1f4e78;border:1px solid #cbd5e1;
+  padding:6px 13px;font-size:10px;font-weight:600;border-radius:7px;
+  letter-spacing:.01em;transition:background .15s,border-color .15s,color .15s,box-shadow .15s;cursor:pointer}
+#tab-penjualan .tabs button:hover{background:#f0f6ff;border-color:#5b9bd5;color:#1f4e78}
+#tab-penjualan .tabs button.active{background:#1f4e78;color:#fff;border-color:#1f4e78;
+  box-shadow:0 0 0 2px rgba(31,120,200,.18),0 1px 2px rgba(31,78,120,.18)}
+#tab-penjualan .tabs .filter-picker{margin-left:auto}
+#tab-penjualan .tabs .col-picker{margin-left:0}
+#tab-penjualan .filter-picker{position:relative}
+#tab-penjualan .filter-btn{background:#fff;color:#1f4e78;border:1px solid #cbd5e1;padding:6px 10px;font-size:10px;border-radius:7px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+#tab-penjualan .filter-btn:hover{background:#f0f6ff;border-color:#5b9bd5}
+#tab-penjualan .filter-btn.active{background:#1f4e78;color:#fff;border-color:#1f4e78}
+#tab-penjualan .filter-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:#fff;border-radius:10px;box-shadow:0 8px 28px #0003;padding:14px;z-index:100;min-width:260px;max-width:min(360px,94vw)}
+#tab-penjualan .filter-picker.open .filter-menu{display:block}
+#tab-penjualan .filter-group{margin-bottom:11px}
+#tab-penjualan .filter-group:last-child{margin-bottom:4px}
+#tab-penjualan .filter-group label{display:block;font-size:9.5px;font-weight:bold;color:#64748b;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+#tab-penjualan .filter-group select{width:100%;padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#172033;font-size:10px}
+#tab-penjualan .filter-actions{display:flex;gap:7px;margin-top:12px}
+#tab-penjualan .filter-actions button{padding:7px 10px;font-size:10px;cursor:pointer;border-radius:6px;border:1px solid #cbd5e1}
+#tab-penjualan .filter-reset{background:#fff;color:#334155}
+#tab-penjualan .filter-info{font-size:9.5px;color:#64748b;margin-top:8px;line-height:1.35}
+#tab-penjualan .dd{position:relative}
+#tab-penjualan .dd-toggle{display:flex;align-items:center;gap:5px;background:#fff;color:#1f4e78;border:0;border-radius:6px;padding:4px 10px;font-weight:bold;font-size:10px;cursor:pointer;box-shadow:0 1px 4px #0002}
+#tab-penjualan .dd-toggle:hover{background:#f0f4fa}
+#tab-penjualan .dd-toggle .chev{font-size:9.5px;transition:transform .2s}
+#tab-penjualan .dd.open .dd-toggle .chev{transform:rotate(180deg)}
+#tab-penjualan .dd-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:320px;max-width:min(420px,94vw);background:#fff;color:#172033;border-radius:10px;box-shadow:0 8px 28px #0003;padding:16px;z-index:100}
+#tab-penjualan .dd.open .dd-menu{display:block}
+#tab-penjualan .dd-menu .file-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+#tab-penjualan .dd-menu input[type=file]{font-size:11px;max-width:100%}
+#tab-penjualan .dd-menu .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+#tab-penjualan .dd-menu .hint{font-size:10px;color:#64748b;margin-top:10px;line-height:1.4}
+#tab-penjualan .dd-menu .status{margin-top:8px;font-size:11px}
+#tab-penjualan .menu-main{min-width:350px;max-height:78vh;overflow:auto}
+#tab-penjualan .menu-title{font-size:12px;font-weight:800;color:#1f4e78;padding-bottom:8px;border-bottom:1px solid #e2e8f0}
+#tab-penjualan .menu-section{padding:12px 0;border-bottom:1px solid #e8edf4}
+#tab-penjualan .menu-section:last-of-type{border-bottom:0}
+#tab-penjualan .menu-label{font-size:10px;font-weight:800;color:#334155;margin-bottom:8px}
+#tab-penjualan .menu-section select, #tab-penjualan .menu-section input[type=number]{width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#172033;margin-bottom:8px}
+#tab-penjualan .dd-backdrop{display:none;position:fixed;inset:0;z-index:99}
+#tab-penjualan .dd.open .dd-backdrop{display:block}
+#tab-penjualan .busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.6);z-index:60;font-size:11px;color:#1f4e78;font-weight:bold;pointer-events:none}
+#tab-penjualan .busy .spin{width:18px;height:18px;border:3px solid #cbd5e1;border-top-color:#1f4e78;border-radius:50%;animation:rot .8s linear infinite;margin-right:8px}
+@keyframes rot{to{transform:rotate(360deg)}}
+#tab-penjualan .busy.hidden{display:none}
+#tab-penjualan .col-picker{position:relative}
+#tab-penjualan .col-picker-btn{background:#fff;color:#1f4e78;border:1px solid #cbd5e1;padding:6px 10px;font-size:10px;border-radius:7px;font-weight:600;cursor:pointer}
+#tab-penjualan .col-picker-btn:hover{background:#f0f6ff;border-color:#5b9bd5}
+#tab-penjualan .col-picker-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:#fff;border-radius:10px;box-shadow:0 8px 28px #0003;padding:10px;z-index:100;min-width:200px;max-height:320px;overflow:auto}
+#tab-penjualan .col-picker.open .col-picker-menu{display:block}
+#tab-penjualan .col-picker-menu label{display:block;padding:5px 8px;font-size:10px;cursor:pointer;border-radius:5px}
+#tab-penjualan .col-picker-menu label:hover{background:#f0f6ff}
+#tab-penjualan .fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#fff;
+  border:1px solid #e2e8f0;border-radius:10px;margin:0 0 8px;box-shadow:0 1px 3px rgba(31,78,120,.05)}
+#tab-penjualan .fbar .finput{padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:10px;
+  background:#fff;color:#172033;outline:none}
+#tab-penjualan .fbar .finput:focus{border-color:#5b9bd5;box-shadow:0 0 0 2px rgba(91,155,213,.18)}
+#tab-penjualan .fbar input[type=search]{min-width:240px;flex:1 1 240px}
+#tab-penjualan .fbar label.flabel{font-size:9.5px;color:#64748b;display:flex;align-items:center;gap:4px;
+  font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+#tab-penjualan .fbar .finfo{font-size:9.5px;color:#64748b;margin-left:auto;font-weight:600}
+#tab-penjualan .fbar button.freset{background:#fff;color:#334155;border:1px solid #cbd5e1;padding:6px 10px;
+  border-radius:6px;font-size:10px;font-weight:600;cursor:pointer}
+#tab-penjualan .fbar button.freset:hover{background:#f0f6ff;border-color:#5b9bd5}
+#tab-penjualan .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;
+  align-items:center;justify-content:center;z-index:300;padding:16px}
+#tab-penjualan .modal{background:#fff;border-radius:12px;max-width:1200px;width:100%;max-height:92vh;
+  display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+#tab-penjualan .modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:14px 18px;background:linear-gradient(135deg,#1f4e78,#305496);color:#fff}
+#tab-penjualan .modal-head .mfaktur{font-size:13px;font-weight:800;letter-spacing:.02em}
+#tab-penjualan .modal-head .mtoko{font-size:10px;opacity:.92;font-weight:400;margin-top:2px}
+#tab-penjualan .modal-head button{background:transparent;color:#fff;border:0;font-size:18.5px;cursor:pointer;line-height:1;padding:0 6px}
+#tab-penjualan .modal-head button:hover{opacity:.75}
+#tab-penjualan .modal-body{padding:14px 18px;overflow:auto;flex:1}
+#tab-penjualan .modal-body table{width:100%;min-width:1000px;font-size:10px;border-collapse:collapse}
+#tab-penjualan .modal-body th{background:#305496;color:#fff;padding:8px;position:sticky;top:0;z-index:1}
+#tab-penjualan .modal-body td{padding:6px 8px;border:1px solid #d6dde6}
+#tab-penjualan .modal-body tr.cancelled td{background:#fef2f2;color:#94a3b8;text-decoration:line-through}
+#tab-penjualan .modal-body tr.cancelled td .badge-batal{text-decoration:none}
+#tab-penjualan .modal-body td input[type=checkbox]{transform:scale(1.35);cursor:pointer;accent-color:#dc2626}
+#tab-penjualan .modal-body th input[type=checkbox]{transform:scale(1.3);cursor:pointer;accent-color:#fff;vertical-align:middle;margin-top:4px}
+#tab-penjualan .modal-body th.selcol{text-align:center;white-space:nowrap}
+#tab-penjualan .modal-body th.selcol small{display:block;font-weight:700;font-size:8.5px;letter-spacing:.03em;margin-bottom:3px}
+#tab-penjualan .modal-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;flex-wrap:wrap}
+#tab-penjualan .modal-foot .msum{font-size:10px;color:#334155;font-weight:600}
+#tab-penjualan .modal-foot button{padding:8px 16px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+#tab-penjualan .modal-foot button:hover{background:#f0f6ff;border-color:#5b9bd5}
+#tab-penjualan .modal-foot button[id="btalBtn"]{background:#dc2626;color:#fff;border-color:#dc2626}
+#tab-penjualan .modal-foot button[id="btalBtn"]:hover{background:#b91c1c;border-color:#b91c1c;opacity:0.95}
+/* ===== styles: tab Uang Masuk ===== */
+#tab-uangmasuk{
+    --bg: #f4f7fb;
+    --card: #fff;
+    --ink: #162033;
+    --muted: #667085;
+    --line: #e5eaf1;
+    --primary: #1f4e79;
+    --primary2: #2d6da3;
+    --ok: #087443;
+    --shadow: 0 4px 12px rgba(20, 40, 70, .05);
+}
+#tab-uangmasuk *{ box-sizing: border-box; }
+#tab-uangmasuk, #tab-uangmasuk{
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden;
+}
+#tab-uangmasuk{ 
+    font-family: Inter, Segoe UI, Arial, sans-serif; 
+    background: var(--bg); 
+    color: var(--ink); 
+}
+#tab-uangmasuk .app-header{
+    background: var(--primary);
+    color: #fff;
+    padding: 6px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    width: 100% !important;
+    margin: 0 !important;
+}
+#tab-uangmasuk .header-title h1{
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+#tab-uangmasuk .header-actions{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#tab-uangmasuk .dropdown{ position: relative; display: inline-block; }
+#tab-uangmasuk .dropbtn{
+    background: #fff;
+    color: var(--primary);
+    padding: 5px 12px;
+    font-size: 9.5px;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+#tab-uangmasuk .dropbtn:hover{ background: #f0f4f8; }
+#tab-uangmasuk .dropdown-content{
+    display: none;
+    position: absolute;
+    right: 0;
+    background-color: #fff;
+    min-width: 240px;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+    z-index: 1000;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    margin-top: 6px;
+}
+#tab-uangmasuk .dropdown-content label, #tab-uangmasuk .dropdown-content button{
+    color: var(--ink);
+    padding: 10px 16px;
+    text-decoration: none;
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 10px;
+    margin: 0;
+    border-radius: 0;
+    transition: background 0.2s;
+}
+#tab-uangmasuk .dropdown-content label:hover, #tab-uangmasuk .dropdown-content button:hover{ background-color: #f1f5f9; }
+#tab-uangmasuk .dropdown-content .action{ background: transparent; color: var(--ink); border-radius: 0; text-align: left; }
+#tab-uangmasuk .dropdown-content .action:hover{ background-color: #f1f5f9; }
+#tab-uangmasuk .show{ display: block; }
+#tab-uangmasuk .wrap{
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 12px 15px 20px 15px !important;
+}
+#tab-uangmasuk .kpis{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+    width: 100%;
+}
+#tab-uangmasuk .kpi{
+    background: var(--card);
+    border: 1px solid #dce4ec;
+    border-radius: 8px;
+    padding: 8px 14px; 
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+}
+#tab-uangmasuk .kpi::before{
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--primary2);
+}
+#tab-uangmasuk .kpi .label{
+    font-size: 8px; 
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+#tab-uangmasuk .kpi .value{
+    font-size: 13.5px; 
+    font-weight: 700;
+    margin-top: 4px; 
+    color: var(--primary);
+}
+#tab-uangmasuk .kpi .sub{
+    font-size: 8px; 
+    color: var(--muted);
+    margin-top: 1px; 
+}
+#tab-uangmasuk .tabs{
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    width: 100%;
+}
+#tab-uangmasuk .tab{
+    padding: 8px 20px;
+    border: none;
+    background: #e2e8f0;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 10px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+#tab-uangmasuk .tab:hover{ background: #cbd5e1; color: var(--ink); }
+#tab-uangmasuk .tab.active{
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 5px rgba(31, 78, 121, 0.3);
+}
+#tab-uangmasuk .panel{ display: none; width: 100%; }
+#tab-uangmasuk .panel.active{ display: block; }
+#tab-uangmasuk .toolbar{
+    background: transparent; 
+    border: none;            
+    border-radius: 0;        
+    padding: 0;              
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    box-shadow: none;  
+    width: 100%;      
+}
+#tab-uangmasuk .search{
+    min-width: 220px;
+    flex: 1;
+    padding: 7px 12px;
+    font-size: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    outline: none;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    transition: border 0.2s;
+}
+#tab-uangmasuk .search:focus{
+    border-color: var(--primary2);
+    box-shadow: 0 0 0 3px rgba(45, 109, 163, .1);
+}
+#tab-uangmasuk select{
+    padding: 7px 12px;
+    font-size: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+#tab-uangmasuk .action{
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-weight: 600;
+    font-size: 10px;
+    cursor: pointer;
+    background: #fff;
+    color: var(--ink);
+    transition: all 0.2s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+#tab-uangmasuk .action:hover{ background: #f1f5f9; border-color: #94a3b8; }
+#tab-uangmasuk .action.light{ background: #f8fafc; color: var(--ink); }
+#tab-uangmasuk .action.light:hover{ background: #e2e8f0; }
+#tab-uangmasuk .table-card{
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    width: 100%;
+}
+#tab-uangmasuk .table-wrap{ 
+    overflow: auto; 
+    max-height: 65vh; 
+    width: 100%; 
+}
+#tab-uangmasuk table{
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    font-size: 10px;
+    min-width: 100%; 
+}
+#tab-uangmasuk th{
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 8px;
+    text-align: left;
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+#tab-uangmasuk td{
+    padding: 9px 8px;
+    border-bottom: 1px solid #edf0f4;
+    white-space: nowrap;
+    color: var(--ink);
+}
+#tab-uangmasuk tr:hover td{ background: #f7faff; }
+#tab-uangmasuk .num{ text-align: right; font-variant-numeric: tabular-nums; }
+#tab-uangmasuk .total-row td{
+    font-weight: 700;
+    background: #f0f5fa;
+    border-top: 2px solid var(--primary2);
+    color: var(--primary);
+}
+#tab-uangmasuk .empty{ padding: 40px; text-align: center; color: var(--muted); font-style: italic; }
+#tab-uangmasuk .status{ font-size: 9.5px; font-weight: 700; }
+#tab-uangmasuk .status.ok{ color: var(--ok); }
+#tab-uangmasuk .footer{ font-size: 9.5px; color: var(--muted); padding: 15px 5px; text-align: center; }
+#tab-uangmasuk .daily-table th, #tab-uangmasuk .daily-table td, #tab-uangmasuk .monthly-table th, #tab-uangmasuk .monthly-table td, #tab-uangmasuk .rekap-table th, #tab-uangmasuk .rekap-table td{
+    text-align: right;
+    padding: 10px 12px;
+}
+#tab-uangmasuk .daily-table th:first-child, #tab-uangmasuk .daily-table td:first-child, #tab-uangmasuk .monthly-table th:first-child, #tab-uangmasuk .monthly-table td:first-child, #tab-uangmasuk .rekap-table th:first-child, #tab-uangmasuk .rekap-table td:first-child{
+    text-align: left;
+}
+@media(max-width: 900px){
+#tab-uangmasuk .kpis{ grid-template-columns: repeat(2, 1fr); }
+#tab-uangmasuk .app-header{ flex-direction: column; align-items: flex-start; gap: 10px; }
+#tab-uangmasuk .header-actions{ width: 100%; justify-content: flex-end; }
+}
+@media(max-width: 520px){
+#tab-uangmasuk .kpis{ grid-template-columns: 1fr; }
+#tab-uangmasuk .app-header{ padding: 6px 10px; }
+#tab-uangmasuk .toolbar{ flex-direction: column; align-items: stretch; }
+#tab-uangmasuk .search{ min-width: 100%; }
+}
+
+/* ===== Tab Rekonsiliasi terintegrasi ===== */
+#tab-rekonsiliasi{display:none;position:relative;background:#f4f7fb;min-height:calc(100vh - 38px);}
+#tab-rekonsiliasi.active{display:block;}
+#rekonFrame{display:block;width:100%;height:calc(100vh - 38px);min-height:720px;border:0;background:#fff;}
+
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#102a4c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div class="main-tabbar">
+<a class="main-tab active" href="penjualan.html">📊 Penjualan</a>
+<a class="main-tab" href="uangmasuk.html">💰 Uang Masuk</a>
+<a class="main-tab" href="index.html#rekonsiliasi">🔎 Rekonsiliasi</a>
+<a class="main-tab" href="index.html#cari">🔍 Cari</a>
+</div>
+<div id="tab-penjualan" class="main-panel active">
+
+
+<main class="wrap">
+  <div id="summary" style="display:none">
+    <div class="kpis">
+      <div class="kpi"><small>TOTAL FAKTUR</small><b id="f">0</b></div>
+      <div class="kpi"><small>PRODUK</small><b id="p">0</b></div>
+      <div class="kpi"><small>TOTAL QTY</small><b id="q">0</b></div>
+      <div class="kpi"><small>TOTAL PENJUALAN</small><b id="s">Rp 0</b></div>
+    </div>
+  </div>
+
+  <div id="result" style="margin: 6px 0 14px; padding: 0;">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="show('s0',this)">Transaksi</button>
+      <button class="tab-btn" onclick="show('s1',this)">FAKTUR</button>
+      <select id="filterMonth" title="Filter bulan" onchange="applyFilters()" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#1f4e78;font-weight:600"><option value="">Semua bulan</option></select>
+      <div class="filter-picker" id="filterPicker">
+        <button type="button" class="filter-btn" id="filterBtn" onclick="event.stopPropagation();toggleFilterPicker()">⚙ Filter <span id="filterCount"></span></button>
+        <div class="filter-menu" id="filterMenu" onclick="event.stopPropagation()">
+          <div class="filter-group">
+            <label>Sales</label>
+            <select id="filterSales"><option value="">Semua sales</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Produk</label>
+            <select id="filterProduct">
+              <option value="">Semua produk</option>
+              <option value="FITRI">Fitri</option>
+              <option value="RUPA_RUPA">Rupa Rupa (selain Fitri)</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Pembayaran</label>
+            <select id="filterPayment">
+              <option value="">Semua pembayaran</option>
+              <option value="CASH">Cash</option>
+              <option value="TEMPO">Tempo</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button type="button" onclick="applyFilters()">Terapkan Filter</button>
+            <button type="button" class="filter-reset" onclick="resetFilters()">Reset</button>
+          </div>
+          <div class="filter-info" id="filterInfo">Filter belum diterapkan.</div>
+        </div>
+      </div>
+      <div class="col-picker" id="colPicker">
+        <button type="button" class="col-picker-btn" onclick="event.stopPropagation();toggleColPicker()">☰ Kolom</button>
+        <div class="col-picker-menu" id="colPickerMenu" onclick="event.stopPropagation()"></div>
+      </div>
+        <div class="dd" id="menuDd">
+        <button type="button" class="dd-toggle" onclick="toggleDd()"><span>☰ MENU</span><span class="chev">▼</span></button>
+        <div class="dd-backdrop" onclick="closeDd()"></div>
+        <div class="dd-menu menu-main">
+          <div class="menu-title">Menu Data</div>
+          <div class="menu-section">
+            <div class="menu-label">📁 Data Excel</div>
+            <div class="file-row"><input id="file" type="file" accept=".xlsx,.xls"></div>
+            <div class="btn-row">
+              <button type="button" onclick="processFile()">Proses Excel</button>
+              <button type="button" onclick="saveExcel()" id="save" disabled>Save Excel Hasil</button>
+            </div>
+            <div class="hint">Parsing berjalan di Web Worker (tidak membekukan UI). Data disimpan ke IndexedDB.</div>
+          </div>
+          <div class="menu-section danger-section">
+            <div class="menu-label">🗑 Hapus Data per Bulan</div>
+            <select id="pjDeleteMonth"><option value="">Pilih bulan...</option></select>
+            <button type="button" class="danger-btn" onclick="deleteMonthData()">Hapus Bulan Terpilih</button>
+            <div class="hint">Penghapusan hanya berdasarkan bulan Tanggal pada data. Konfirmasi akan muncul sebelum data dihapus.</div>
+          </div>
+          <div class="hint">Format sumber mengikuti Excel terbaru: <b>Harga Beli</b> dan <b>Kd Customer</b> ikut dibaca.</div>
+          <div id="status" class="status">Belum ada data.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="table">
+      <div id="panel_s0" class="view">
+        <div class="tablebox" id="s0box"></div>
+        <div class="vfootwrap" id="s0footwrap"><table class="vfoot" id="s0foot"></table></div>
+      </div>
+      <div id="panel_s1" class="view" style="display:none">
+        <div class="fbar">
+          <input id="fSearch" class="finput" type="search"
+                 placeholder="🔍 Cari cepat: No. Faktur / Toko / Customer / Alamat..."
+                 oninput="onFakturSearch(this.value)">
+          <label class="flabel">Dari <input id="fFrom" class="finput" type="date" onchange="onFakturFilter()"></label>
+          <label class="flabel">Sampai <input id="fTo" class="finput" type="date" onchange="onFakturFilter()"></label>
+          <select id="fSales" class="finput" onchange="onFakturFilter()">
+            <option value="">Semua Sales</option>
+          </select>
+          <select id="fPayment" class="finput" onchange="onFakturFilter()">
+            <option value="">Semua Pembayaran</option>
+            <option value="CASH">Cash</option>
+            <option value="TEMPO">Tempo</option>
+          </select>
+          <select id="fProduct" class="finput" onchange="onFakturFilter()">
+            <option value="">Semua Produk</option>
+            <option value="FITRI">Fitri</option>
+            <option value="RUPA_RUPA">Rupa Rupa (selain Fitri)</option>
+          </select>
+          <button type="button" class="freset" onclick="resetFakturFilter()">Reset</button>
+          <span class="finfo" id="fInfo"></span>
+        </div>
+        <div class="tablebox" id="s1box"></div>
+        <div class="vfootwrap" id="s1footwrap"><table class="vfoot" id="s1foot"></table></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ====== MODAL DETAIL FAKTUR ====== -->
+<div id="fakturModal" class="modal-backdrop" style="display:none"
+     onclick="if(event.target===this) closeFakturModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="mfaktur">Detail Faktur: <span id="mFakturNo"></span></div>
+        <div class="mtoko" id="mToko"></div>
+      </div>
+      <button type="button" onclick="closeFakturModal()">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-foot">
+      <div class="msum" id="mSummary"></div>
+      <div>
+        <button type="button" id="btalBtn" onclick="cancelSelectedTransactions()" style="background:#dc2626;color:#fff;border-color:#dc2626;display:none">❌ Batalkan Terpilih</button>
+        <button type="button" onclick="closeFakturModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script type="text/javascript">(function(){
+
+/* ------------------------- helpers / constants ------------------------- */
+const N  = x => Number(x) || 0;
+const U  = x => String(x ?? '').trim().toUpperCase();
+const rp = x => 'Rp ' + Math.round(N(x)).toLocaleString('id-ID');
+
+const ROW_H = 34, OVERSCAN = 10;
+const WIDTH_SAMPLE = 800;
+
+const TX_COLS = [
+  {k:'no',label:'NO',def:true},{k:'tgl',label:'TANGGAL',def:true},{k:'faktur',label:'NO. FAKTUR',def:true},
+  {k:'produk',label:'PRODUK',def:true},{k:'qty',label:'QTY',def:true},{k:'satuan',label:'SATUAN',def:true},
+  {k:'hjual',label:'HARGA JUAL',def:true},{k:'hargabeli',label:'HARGA BELI',def:true},{k:'disc',label:'DISC',def:true},
+  {k:'total',label:'TOTAL',def:true},{k:'hpp',label:'HPP',def:true},{k:'profit',label:'PROFIT',def:true},
+  {k:'sales',label:'SALES',def:true},{k:'bayar',label:'PEMBAYARAN',def:true},
+  {k:'customer',label:'CUSTOMER',def:true},{k:'kdcustomer',label:'KODE CUSTOMER',def:true},{k:'alamat',label:'ALAMAT',def:true}
+];
+let colVis = {}; TX_COLS.forEach(c => colVis[c.k] = c.def);
+
+let rows = [];
+let filteredRows = [];
+let materialisedRows = [];
+let R = {};
+let filters = {month:'',sales:'',product:'',payment:''};
+let dataVersion = 0, s0KeyBuilt = '', s0Vis = [], s0FootHtml = '', s0Cols = '', s0Widths = {};
+let s0RowCache = null;
+let pendingHargaBeliChanges = new Map();
+let editHargaBeliMode = false;
+
+/* ------------- IndexedDB ------------- */
+const IDB_SUPPORTED = (() => {
+  try { return typeof indexedDB !== 'undefined' && typeof Dexie !== 'undefined'; } catch(e){ return false; }
+})();
+let db = null, useIDB = false;
+async function initDB(){
+  if (!IDB_SUPPORTED) return;
+  try {
+    db = new Dexie('naganyasar_penjualan_x7q9z');
+    db.version(1).stores({ tx: '++id,bulan,sales,pembayaran,_ts,produk', meta: '&key' });
+    await db.open();
+    useIDB = true;
+  } catch(e){
+    console.warn('IndexedDB unavailable; falling back to in-memory mode.', e);
+    db = null; useIDB = false;
+  }
+}
+
+/* ------------- Web Worker ------------- */
+const WORKER_SRC = `
+self.importScripts('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+self.onmessage = function(e){
+  try {
+    const buf = e.data;
+    const wb = XLSX.read(buf, {type:'array', cellDates:true});
+    const sn = wb.Sheets['Sheet1'] || wb.Sheets[wb.SheetNames[0]];
+    const raw = XLSX.utils.sheet_to_json(sn, {defval:''});
+    const col = (r, ...keys) => { for (const k of keys) { if (r[k] !== undefined && r[k] !== '') return r[k]; } return ''; };
+    const num = (v) => parseFloat(String(v == null ? '' : v).replace(/[^0-9.-]/g, '')) || 0;
+    const up  = (v) => String(v ?? '').trim().toUpperCase();
+    const CHUNK = 4000;
+    self.postMessage({type:'start', total: raw.length});
+    const products = new Set(), sales = new Set(), months = new Set();
+    for (let i = 0; i < raw.length; i += CHUNK){
+      const end = Math.min(i + CHUNK, raw.length);
+      const chunk = raw.slice(i, end).map(x => {
+        if (!x) return null;
+        const faktur = String(col(x,'No. Faktur','No.Faktur','No Faktur','Faktur') || '').trim();
+        const produk = up(col(x,'Produk','PRODUK'));
+        const sales_ = up(col(x,'Sales','SALES'));
+        const jumlah = num(col(x,'Jumlah','Qty','QTY'));
+        if (faktur === 'No. Faktur' || faktur === 'No.Faktur') return null;
+        if (!produk || !sales_ || !jumlah) return null;
+        const tglStr = col(x,'Tanggal','Date','Tgl');
+        let ts = null, bulan = '';
+        if (tglStr instanceof Date) {
+          ts = tglStr.getTime();
+          bulan = tglStr.getFullYear() + '-' + String(tglStr.getMonth()+1).padStart(2,'0');
+        } else {
+          const s2 = String(tglStr == null ? '' : tglStr).trim();
+          const dt = new Date(s2);
+          if (!isNaN(dt.getTime())) {
+            ts = dt.getTime();
+            bulan = dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0');
+          } else {
+            const m = s2.match(/(\\d{1,2})[\\/\\-](\\d{1,2})[\\/\\-](\\d{2,4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);
+            if (m) {
+              let y = +m[3]; if (y < 100) y += 2000;
+              const dd = new Date(y, +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+              ts = dd.getTime();
+              bulan = y + '-' + String(+m[2]).padStart(2,'0');
+            }
+          }
+        }
+        const o = {
+          faktur:     faktur,
+          produk:     produk,
+          jumlah:     jumlah,
+          satuan:     String(col(x,'Satuan','SATUAN') || '').trim(),
+          hargaJual:  num(col(x,'Harga Jual','HargaJual')),
+          discount:   num(col(x,'Discount','Disc','Diskon')),
+          total:      num(col(x,'Total','TOTAL')),
+          hargaBeli:  num(col(x,'Harga Beli','HargaBeli')),
+          sales:      sales_,
+          pembayaran: up(col(x,'Pembayaran','PEMBAYARAN')),
+          customer:   String(col(x,'Customer','Pelanggan') || '').trim(),
+          kdCustomer: String(col(x,'Kd Customer','KD Customer','Kode Customer','KodeCustomer') ?? '').trim(),
+          alamat:     String(col(x,'Alamat','ALAMAT') || '').trim(),
+          tanggal:    tglStr,
+          _ts:        ts,
+          bulan:      bulan,
+          batal:      0
+        };
+        if (produk) products.add(produk);
+        if (sales_) sales.add(sales_);
+        if (bulan)  months.add(bulan);
+        return o;
+      }).filter(Boolean);
+      self.postMessage({type:'chunk', chunk});
+    }
+    self.postMessage({type:'done', products:[...products], sales:[...sales], months:[...months]});
+  } catch(err){
+    self.postMessage({type:'error', message: err && (err.message || String(err)) });
+  }
+};
+`;
+
+let _worker = null, _fallbackMode = false, _parseFileName = '';
+function getWorker(){
+  if (_fallbackMode) return null;
+  if (_worker) return _worker;
+  try {
+    const blob = new Blob([WORKER_SRC], {type:'application/javascript'});
+    const url = URL.createObjectURL(blob);
+    _worker = new Worker(url);
+    _worker.onmessage = onWorkerMsg;
+    _worker.onerror = function(err){
+      console.warn('Worker error, switching to in-memory fallback', err);
+      _fallbackMode = true;
+    };
+  } catch(e){
+    console.warn('Worker init failed; in-memory fallback will be used.', e);
+    _fallbackMode = true;
+  }
+  return _worker;
+}
+async function fallbackSyncParse(buf){
+  try {
+    const wb = XLSX.read(buf, {type:'array', cellDates:true});
+    const sn = wb.Sheets['Sheet1'] || wb.Sheets[wb.SheetNames[0]];
+    const raw = XLSX.utils.sheet_to_json(sn, {defval:''});
+    const col = (r, ...keys) => { for (const k of keys) { if (r[k] !== undefined && r[k] !== '') return r[k]; } return ''; };
+    const num = (v) => parseFloat(String(v == null ? '' : v).replace(/[^0-9.-]/g, '')) || 0;
+    const up  = (v) => String(v ?? '').trim().toUpperCase();
+    const products = new Set(), sales = new Set(), months = new Set();
+    let fallbackId = 0;
+    const out = raw.map(x => {
+      if (!x) return null;
+      const faktur = String(col(x,'No. Faktur','No.Faktur','No Faktur','Faktur') || '').trim();
+      const produk = up(col(x,'Produk','PRODUK'));
+      const sales_ = up(col(x,'Sales','SALES'));
+      const jumlah = num(col(x,'Jumlah','Qty','QTY'));
+      if (faktur === 'No. Faktur' || faktur === 'No.Faktur') return null;
+      if (!produk || !sales_ || !jumlah) return null;
+      let ts = null, bulan = '';
+      const tglStr = col(x,'Tanggal','Date','Tgl');
+      if (tglStr instanceof Date) { ts = tglStr.getTime(); bulan = tglStr.getFullYear()+'-'+String(tglStr.getMonth()+1).padStart(2,'0'); }
+      else {
+        const s2 = String(tglStr == null ? '' : tglStr).trim();
+        const dt = new Date(s2);
+        if (!isNaN(dt.getTime())) { ts = dt.getTime(); bulan = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'); }
+      }
+      const o = {
+        _id: ++_memIdSeq,
+        faktur, produk, jumlah,
+        satuan: String(col(x,'Satuan','SATUAN') || '').trim(),
+        hargaJual: num(col(x,'Harga Jual','HargaJual')),
+        discount: num(col(x,'Discount','Disc','Diskon')),
+        total: num(col(x,'Total','TOTAL')),
+        hargaBeli: num(col(x,'Harga Beli','HargaBeli')),
+        sales: sales_,
+        pembayaran: up(col(x,'Pembayaran','PEMBAYARAN')),
+        customer: String(col(x,'Customer','Pelanggan') || '').trim(),
+        kdCustomer: String(col(x,'Kd Customer','KD Customer','Kode Customer','KodeCustomer') ?? '').trim(),
+        alamat: String(col(x,'Alamat','ALAMAT') || '').trim(),
+        tanggal: tglStr, _ts: ts, bulan: bulan,
+        batal: 0
+      };
+      if (produk) products.add(produk);
+      if (sales_) sales.add(sales_);
+      if (bulan) months.add(bulan);
+      return o;
+    }).filter(Boolean);
+    rows = out;
+    if (useIDB) await db.tx.bulkPut(out.map(({_id, ...r}) => r));
+    populateFiltersFromMeta(await mergeOldRows());
+    postParseDone(raw.length);
+  } catch(err){
+    console.error(err);
+    hideBusy();
+    setStatus('Gagal membaca Excel: ' + (err.message || err));
+    alert('Gagal membaca Excel:\n\n' + (err && err.message ? err.message : err));
+  }
+}
+
+async function processFile(){
+  try {
+    const f = document.getElementById('file').files[0];
+    if (!f) return alert('Pilih file Excel.');
+    _parseFileName = f.name;
+    showBusy('Membaca file ' + f.name + '...');
+    setStatus('Membaca file...');
+    const buf = await f.arrayBuffer();
+    _oldRows = useIDB ? await db.tx.toArray() : rows.slice();
+    rows = [];
+    const w = getWorker();
+    if (w){
+      _inFlightWorker = true;
+      try { w.postMessage(buf, [buf]); } catch(e){ fallbackSyncParse(buf); }
+    } else {
+      fallbackSyncParse(buf);
+    }
+  } catch(err){
+    console.error('processFile ERROR:', err);
+    hideBusy();
+    alert('Gagal memproses file:\n\n' + (err && err.message ? err.message : err));
+  }
+}
+
+let _inFlightWorker = false;
+let _memIdSeq = 0;
+let _oldRows = [];
+/* Data lama tetap ada; hanya faktur yang sama dengan file baru yang diganti */
+async function mergeOldRows(){
+  const key = r => r.faktur ? 'f:' + r.faktur : 't:' + r._ts;
+  let all;
+  if (useIDB){
+    const oldIds = new Set(_oldRows.map(r => r.id));
+    const cur = await db.tx.toArray();
+    const fresh = new Set(cur.filter(r => !oldIds.has(r.id)).map(key));
+    await db.tx.bulkDelete(_oldRows.filter(r => fresh.has(key(r))).map(r => r.id));
+    all = await db.tx.toArray();
+  } else {
+    const fresh = new Set(rows.map(key));
+    all = rows = _oldRows.filter(r => !fresh.has(key(r))).concat(rows);
+  }
+  _oldRows = [];
+  const uniq = f => [...new Set(all.map(r => r[f]).filter(Boolean))].sort();
+  const meta = {products: uniq('produk'), sales: uniq('sales'), months: uniq('bulan').reverse()};
+  if (useIDB) for (const k in meta) await db.meta.put({key:k, value:meta[k]});
+  return meta;
+}
+async function onWorkerMsg(e){
+  const m = e.data;
+  try {
+    if (m.type === 'start'){
+      setStatus('Memparsing Excel di worker... (0 / ' + m.total.toLocaleString('id-ID') + ' baris)');
+    } else if (m.type === 'chunk'){
+      if (useIDB){
+        try { await db.tx.bulkPut(m.chunk); }
+        catch(err){ console.warn('bulkPut error', err); }
+      } else {
+        // Beri ID unik agar fitur "Batalkan Terpilih" bisa mengenali baris (mode tanpa IndexedDB)
+        m.chunk.forEach(r => { if (r._id == null) r._id = ++_memIdSeq; });
+        rows = rows.concat(m.chunk);
+      }
+    } else if (m.type === 'error'){
+      setStatus('Gagal membaca Excel: ' + m.message);
+      hideBusy();
+    } else if (m.type === 'done'){
+      populateFiltersFromMeta(await mergeOldRows());
+      await postParseDone();
+    }
+  } catch(err){
+    console.error('onWorkerMsg ERROR:', err);
+    hideBusy();
+    alert('Terjadi error saat memproses data:\n\n' + (err && err.message ? err.message : err) +
+          '\n\nCek Console (F12) untuk detail.');
+  }
+}
+
+async function postParseDone(){
+  try {
+    let totalRows, sortData;
+    if (useIDB){
+      totalRows = await db.tx.count();
+      sortData  = await fetchFiltered();
+    } else {
+      totalRows = rows.length;
+      sortData  = rows.slice();
+    }
+    sortData.sort((a,b) => (b._ts || 0) - (a._ts || 0));
+    filteredRows = sortData;
+    materialise();
+    build(materialisedRows);
+    updateSummary();
+    document.getElementById('summary').style.display = 'block';
+    document.getElementById('result').style.display   = 'block';
+    document.getElementById('save').disabled          = totalRows === 0;
+    populatedFiltersBound = totalRows > 0;
+    populateFiltersDOM().catch(()=>{});
+    if (typeof buildColPicker === 'function') buildColPicker();
+    showActiveTab();
+    setStatus('Berhasil diproses: ' + _parseFileName + ' (' + totalRows.toLocaleString('id-ID') + ' baris) — tersimpan di IndexedDB' + (useIDB ? '' : ', fallback in-memori'));
+    closeDd();
+    hideBusy();
+  } catch(err){
+    console.error('postParseDone ERROR:', err);
+    hideBusy();
+    alert('Gagal menyelesaikan proses:\n\n' + (err && err.message ? err.message : err) +
+          '\n\nCek Console (F12) untuk detail.');
+  }
+}
+
+/* ----------- materialise ----------- */
+function materialise(){
+  materialisedRows = (filteredRows || []).map(r => ({
+    _rowId:        (r.id != null ? r.id : r._id),
+    'No. Faktur':  r.faktur    ?? '',
+    Produk:        r.produk    ?? '',
+    Sales:         r.sales     ?? '',
+    Jumlah:        N(r.jumlah),
+    Tanggal:       r.tanggal   ?? r.Tanggal ?? '',
+    'Harga Jual':  N(r.hargaJual),
+    'Harga Beli':  N(r.hargaBeli),
+    Discount:      N(r.discount),
+    Total:         N(r.total),
+    Pembayaran:    r.pembayaran ?? '',
+    Satuan:        r.satuan    ?? '',
+    Customer:      r.customer  ?? '',
+    'Kd Customer': r.kdCustomer ?? '',
+    Alamat:        r.alamat    ?? '',
+    Batal:         N(r.batal) ? 1 : 0
+  }));
+  dataVersion++;
+  s0KeyBuilt = '';
+  s0RowCache = null;
+}
+
+/* ----------- fetchFiltered ----------- */
+async function fetchFiltered(){
+  if (!useIDB){
+    let arr = rows.slice();
+    if (filters.month)   arr = arr.filter(r => monthKey(r.tanggal) === filters.month);
+    if (filters.sales)   arr = arr.filter(r => U(r.sales)       === U(filters.sales));
+    if (filters.product) arr = arr.filter(r => filters.product === 'FITRI' ? isFitriProduct(r.produk) : !isFitriProduct(r.produk));
+    if (filters.payment) arr = arr.filter(r => U(r.pembayaran)  === U(filters.payment));
+    return arr;
+  }
+  let arr = filters.month ? await db.tx.where('bulan').equals(filters.month).toArray()
+                          : await db.tx.toArray();
+  if (filters.sales)   arr = arr.filter(r => U(r.sales)       === U(filters.sales));
+  if (filters.product) arr = arr.filter(r => filters.product === 'FITRI' ? isFitriProduct(r.produk) : !isFitriProduct(r.produk));
+  if (filters.payment) arr = arr.filter(r => U(r.pembayaran)  === U(filters.payment));
+  return arr;
+}
+
+/* ----------- applyFilters / resetFilters ----------- */
+async function applyFilters(){
+  filters = {
+    month:   document.getElementById('filterMonth').value   || '',
+    sales:   document.getElementById('filterSales').value   || '',
+    product: document.getElementById('filterProduct').value || '',
+    payment: document.getElementById('filterPayment').value || ''
+  };
+  try { if (useIDB) await db.meta.put({key:'filters', value:filters}); } catch(e){}
+  updateFilterUi();
+  await refreshAfterDataChange();
+}
+
+function resetFilters(){
+  filters = {month:'',sales:'',product:'',payment:''};
+  ['filterMonth','filterSales','filterProduct','filterPayment'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  updateFilterUi();
+  applyFilters();
+}
+
+let populatedFiltersBound = false;
+function toggleDd(){ document.getElementById('menuDd').classList.toggle('open') }
+function closeDd(){ document.getElementById('menuDd').classList.remove('open') }
+function toggleColPicker(){ document.getElementById('colPicker').classList.toggle('open'); closeFilterPicker() }
+function closeColPicker(){ document.getElementById('colPicker').classList.remove('open') }
+function toggleFilterPicker(){ document.getElementById('filterPicker').classList.toggle('open'); closeColPicker() }
+function closeFilterPicker(){ document.getElementById('filterPicker').classList.remove('open') }
+function setStatus(s){ const el = document.getElementById('status'); if (el) el.textContent = s; }
+function showBusy(label){
+  let box = document.getElementById('s0box');
+  if (!box) return;
+  let old = document.getElementById('__busy');
+  if (!old){
+    old = document.createElement('div');
+    old.id = '__busy'; old.className = 'busy';
+    old.innerHTML = '<div class="spin"></div>' + label;
+    box.appendChild(old);
+  } else { old.innerHTML = '<div class="spin"></div>' + label; }
+}
+function hideBusy(){
+  const old = document.getElementById('__busy'); if (old) old.remove();
+}
+document.addEventListener('click', function(e){
+  const cp = document.getElementById('colPicker');
+  const fp = document.getElementById('filterPicker');
+  if (cp && cp.classList.contains('open') && !cp.contains(e.target)) closeColPicker();
+  if (fp && fp.classList.contains('open') && !fp.contains(e.target)) closeFilterPicker();
+});
+function buildColPicker(){
+  document.getElementById('colPickerMenu').innerHTML = TX_COLS.map(c =>
+    '<label><input type="checkbox" data-k="' + c.k + '" ' + (colVis[c.k]?'checked':'') + ' onchange="onColChange(this)"> ' + c.label + '</label>').join('');
+}
+function onColChange(el){
+  colVis[el.dataset.k] = el.checked;
+  const box = document.getElementById('s0box'); if (!box) return;
+  const tabs = document.querySelectorAll('.tabs button.tab-btn');
+  let active = document.querySelector('.tabs button.tab-btn.active');
+  if (!active || active.textContent.trim() !== 'Transaksi'){
+    tabs.forEach(x => x.classList.remove('active'));
+    active = Array.from(tabs).find(b => b.textContent.trim() === 'Transaksi');
+    if (active) active.classList.add('active');
+  }
+  document.querySelectorAll('#table .view').forEach(v => v.style.display = 'none');
+  const panel = document.getElementById('panel_s0'); if (panel) panel.style.display = 'block';
+  s0KeyBuilt = '';
+  s0Widths = computeColWidths();
+  buildPanelS0();
+}
+function toDate(v){
+  if (!v) return null;
+  if (v instanceof Date) return v;
+  if (typeof v === 'number' && v > 40000 && v < 60000) return new Date(Date.UTC(1899,11,30) + v * 86400000);
+  const s = String(v).trim(), d = new Date(s);
+  if (!isNaN(d.getTime())) return d;
+  const m = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m){ let y = +m[3]; if (y < 100) y += 2000; return new Date(y,+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)) }
+  return null;
+}
+function fmtTgl(v){
+  const d = toDate(v);
+  if (!d) return v ? String(v) : '';
+  return d.toLocaleDateString('id-ID');
+}
+function monthKey(v){
+  const d = toDate(v); if (!d) return '';
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function monthLabel(key){
+  if (!key) return 'Semua bulan';
+  const [y,m] = key.split('-').map(Number);
+  return new Date(y, m-1, 1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+}
+function isFitriProduct(p){ return U(p).includes('FITRI'); }
+
+function populateFiltersFromMeta(m){
+  if (!m) return;
+  const months = m.months || [], sales = m.sales || [], products = m.products || [];
+  document.getElementById('filterMonth').innerHTML =
+    '<option value="">Semua bulan</option>' +
+    months.map(x => '<option value="' + x + '">' + monthLabel(x) + '</option>').join('');
+  document.getElementById('filterSales').innerHTML =
+    '<option value="">Semua sales</option>' +
+    sales.map(x => '<option value="' + x + '">' + x + '</option>').join('');
+  const dm = document.getElementById('pjDeleteMonth');
+  if (dm) dm.innerHTML = '<option value="">Pilih bulan...</option>' +
+    months.map(x => '<option value="' + x + '">' + monthLabel(x) + '</option>').join('');
+}
+
+async function populateFiltersDOM(){
+  let months, sales, products;
+  if (useIDB){
+    const m = (await db.meta.get('months'))   ?.value || [];
+    const s = (await db.meta.get('sales'))    ?.value || [];
+    const p = (await db.meta.get('products')) ?.value || [];
+    months = m; sales = s; products = p;
+  } else {
+    months   = [...new Set(rows.map(x => x.bulan || monthKey(x.Tanggal || x.tanggal)).filter(Boolean))].sort().reverse();
+    sales    = [...new Set(rows.map(x => U(x.sales)).filter(Boolean))].sort();
+    products = [...new Set(rows.map(x => U(x.produk)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  }
+  document.getElementById('filterMonth').innerHTML =
+    '<option value="">Semua bulan</option>' + months.map(m => '<option value="'+m+'">'+monthLabel(m)+'</option>').join('');
+  document.getElementById('filterSales').innerHTML =
+    '<option value="">Semua sales</option>' + sales.map(s => '<option value="'+s+'">'+s+'</option>').join('');
+  document.getElementById('filterMonth').value   = filters.month;
+  document.getElementById('filterSales').value   = filters.sales;
+  document.getElementById('filterProduct').value = filters.product;
+  document.getElementById('filterPayment').value = filters.payment;
+  const dm = document.getElementById('pjDeleteMonth');
+  if (dm) dm.innerHTML = '<option value="">Pilih bulan...</option>' +
+    months.map(m => '<option value="'+m+'">'+monthLabel(m)+'</option>').join('');
+  updateFilterUi();
+}
+function updateFilterUi(){
+  const n = Object.values(filters).filter(Boolean).length;
+  document.getElementById('filterCount').textContent = n ? '(' + n + ')' : '';
+  document.getElementById('filterBtn').classList.toggle('active', n > 0);
+  const parts = [];
+  if (filters.month)   parts.push(monthLabel(filters.month));
+  if (filters.sales)   parts.push(filters.sales);
+  if (filters.product) parts.push(filters.product === 'FITRI' ? 'Fitri' : 'Rupa Rupa');
+  if (filters.payment) parts.push(filters.payment);
+  document.getElementById('filterInfo').textContent = parts.length ? 'Aktif: ' + parts.join(' • ') : 'Filter belum diterapkan.';
+}
+
+async function refreshAfterDataChange(){
+  try {
+    if (useIDB) await populateFiltersDOM();
+    filteredRows = await fetchFiltered();
+    filteredRows.sort((a,b) => (b._ts||0) - (a._ts||0));
+    materialise();
+    build(materialisedRows);
+    updateSummary();
+    if (!useIDB){
+      const dm = document.getElementById('pjDeleteMonth'); if (dm) dm.innerHTML = '<option value="">Pilih bulan...</option>' +
+        [...new Set(rows.map(x => monthKey(x.Tanggal || x.tanggal)).filter(Boolean))].sort().reverse().map(m => '<option value="'+m+'">'+monthLabel(m)+'</option>').join('');
+    }
+    showActiveTab();
+    const total = useIDB ? await db.tx.count() : rows.length;
+    document.getElementById('save').disabled = total === 0;
+  } catch(err){
+    console.error('refreshAfterDataChange ERROR:', err);
+    hideBusy();
+  }
+}
+
+async function deleteMonthData(){
+  let m = document.getElementById('pjDeleteMonth').value;
+  if (!m) return alert('Pilih bulan yang akan dihapus.');
+  let count;
+  if (useIDB){
+    count = await db.tx.where('bulan').equals(m).count();
+    if (!count) return alert('Tidak ada data pada bulan tersebut.');
+    if (!confirm('Hapus ' + count.toLocaleString('id-ID') + ' baris pada ' + monthLabel(m) + '?')) return;
+    await db.tx.where('bulan').equals(m).delete();
+    await db.meta.put({key:'months', value:(await db.meta.get('months')).value.filter(x => x !== m)});
+    await refreshAfterDataChange();
+    setStatus('Data bulan ' + monthLabel(m) + ' berhasil dihapus: ' + count.toLocaleString('id-ID') + ' baris.');
+    closeDd();
+    return;
+  }
+  if (!rows.length) return alert('Belum ada data.');
+  count = rows.filter(x => monthKey(x.Tanggal || x.tanggal) === m).length;
+  if (!count) return alert('Tidak ada data pada bulan tersebut.');
+  if (!confirm('Hapus ' + count.toLocaleString('id-ID') + ' baris pada ' + monthLabel(m) + '?')) return;
+  rows = rows.filter(x => monthKey(x.Tanggal || x.tanggal) !== m);
+  pendingHargaBeliChanges.clear();
+  if (!rows.length){
+    filteredRows = []; materialisedRows = []; R = {};
+    dataVersion++; s0KeyBuilt = ''; s0RowCache = null;
+    document.getElementById('summary').style.display = 'none';
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('save').disabled = true;
+  } else await refreshAfterDataChange();
+  editHargaBeliMode = false;
+  setStatus('Data bulan ' + monthLabel(m) + ' berhasil dihapus: ' + count.toLocaleString('id-ID') + ' baris.');
+  closeDd();
+}
+
+async function applyBulkHargaBeliByMonth(){
+  const m = document.getElementById('bulkHargaMonth')?.value;
+  const product = document.getElementById('bulkHargaProduct')?.value;
+  const raw = document.getElementById('bulkHargaValue')?.value;
+  if (!m) return alert('Pilih bulan yang akan diubah harga belinya.');
+  if (!product) return alert('Pilih produk yang akan diubah harga belinya.');
+  const v = Number(raw);
+  if (raw === '' || !Number.isFinite(v) || v < 0) return alert('Masukkan Harga Beli baru yang valid.');
+
+  if (useIDB){
+    const matches = await db.tx.where('bulan').equals(m).and(r => U(r.produk) === U(product)).toArray();
+    if (!matches.length) return alert('Tidak ada transaksi produk "' + product + '" pada ' + monthLabel(m) + '.');
+    if (!confirm('Ubah Harga Beli "' + product + '" pada ' + monthLabel(m) + '?\n\nJumlah: ' + matches.length.toLocaleString('id-ID') + '\nBaru: ' + rp(v))) return;
+    await db.tx.where('bulan').equals(m).and(r => U(r.produk) === U(product)).modify({hargaBeli: v});
+    await refreshAfterDataChange();
+    setStatus('Harga Beli "' + product + '" pada ' + monthLabel(m) + ' diubah menjadi ' + rp(v) + '.');
+    closeDd();
+    return;
+  }
+}
+
+function toggleEditHargaBeli(){}
+function updateHargaEditButtons(){}
+function queueHargaBeliChange(el){}
+function saveHargaBeliEdit(){}
+
+/* ----------- build / summary ----------- */
+function build(data){
+  dataVersion++;
+  s0Widths = computeColWidths(data);
+  const products = new Set();
+  let qty = 0, sales = 0, hpp = 0, profit = 0;
+  const fakturSeen = Object.create(null); let faktur = 0;
+  data.forEach(x => {
+    if (x.Batal) return; // ← batal tidak dihitung
+    const rp0 = N(x.Total) - N(x.Jumlah) * N(x['Harga Beli']);
+    qty += N(x.Jumlah); sales += N(x.Total); hpp += N(x.Jumlah) * N(x['Harga Beli']); profit += rp0;
+    if (x.Produk) products.add(x.Produk);
+    const nf = String(x['No. Faktur'] ?? '').trim();
+    if (nf && !fakturSeen[nf]){ fakturSeen[nf] = 1; faktur++ }
+  });
+  R = { qty, sales, hpp, profit, faktur, produkCount: products.size };
+}
+
+function updateSummary(){
+  document.getElementById('f').textContent  = (R.faktur||0).toLocaleString('id-ID');
+  document.getElementById('p').textContent  = (R.produkCount||0).toLocaleString('id-ID');
+  document.getElementById('q').textContent  = (R.qty||0).toLocaleString('id-ID');
+  document.getElementById('s').textContent  = rp(R.sales || 0);
+}
+
+function show(t, b){
+  document.querySelectorAll('.tabs button.tab-btn').forEach(x => x.classList.remove('active'));
+  if (b) b.classList.add('active');
+  const isF = (t === 's1');
+  document.getElementById('colPicker').style.display = isF ? 'none' : 'block';
+  const fp = document.getElementById('filterPicker'); if (fp) fp.style.display = isF ? 'none' : 'block';
+  closeColPicker();
+  closeFilterPicker();
+  document.querySelectorAll('#table .view').forEach(v => v.style.display = 'none');
+  const panel = document.getElementById(isF ? 'panel_s1' : 'panel_s0');
+  if (panel) panel.style.display = 'block';
+  if (isF){ buildFakturView(); return; }
+  const k = s0Key();
+  if (s0KeyBuilt !== k){ buildPanelS0(); s0KeyBuilt = k; }
+}
+
+function showActiveTab(){
+  try {
+    const active = document.querySelector('.tabs button.tab-btn.active')
+                || document.querySelector('.tabs button.tab-btn');
+    if (active && active.textContent.trim().toUpperCase() === 'FAKTUR') show('s1', active);
+    else show('s0', active);
+  } catch(err){
+    console.error('showActiveTab ERROR:', err);
+  }
+}
+
+function s0Key(){ return dataVersion + '|' + TX_COLS.filter(c => colVis[c.k]).map(c => c.k).join(','); }
+
+function computeColWidths(rowsArg){
+  const base = {no:40,tgl:110,faktur:90,produk:120,qty:50,satuan:60,hjual:100,hargabeli:100,disc:90,total:100,hpp:100,profit:100,sales:70,bayar:100,customer:110,kdcustomer:110,alamat:150};
+  const w = Object.assign({}, base);
+  const upd = (k,v) => { const q = (v + 0.5) | 0; if (q > w[k]) w[k] = q; };
+  const numW = v => {
+    const a = Math.abs(N(v));
+    if (!a) return 70;
+    const digs = Math.ceil(Math.log10(a + 1));
+    return Math.min(190, (digs + ((digs / 3) | 0) + 3) * 8 + 22);
+  };
+  const data = rowsArg || materialisedRows;
+  const n = data.length;
+  if (!n) { TX_COLS.forEach(c => { w[c.k] = Math.max(40, Math.min(340, w[c.k])); }); return w; }
+  const idxs = [];
+  const head = Math.min(300, n);
+  const tail = Math.min(100, n);
+  for (let i = 0; i < head; i++) idxs.push(i);
+  if (n > head + tail) {
+    const midCount = Math.min(WIDTH_SAMPLE - head - tail, n - head - tail);
+    const step = Math.max(1, ((n - head - tail) / midCount) | 0);
+    for (let i = head; i < n - tail; i += step) idxs.push(i);
+  }
+  for (let i = Math.max(head, n - tail); i < n; i++) idxs.push(i);
+
+  for (let j = 0; j < idxs.length; j++) {
+    const x = data[idxs[j]];
+    if (!x) continue;
+    if (x.Produk) upd('produk', String(x.Produk).length * 7.2 + 18);
+    if (x.Customer) upd('customer', String(x.Customer).length * 7.2 + 18);
+    if (x.Alamat) upd('alamat', String(x.Alamat).length * 7 + 18);
+    if (x['Kd Customer']) upd('kdcustomer', String(x['Kd Customer']).length * 7.5 + 18);
+    if (x['No. Faktur']) upd('faktur', String(x['No. Faktur']).length * 7.5 + 18);
+    if (x.Satuan) upd('satuan', String(x.Satuan).length * 7 + 18);
+    if (x.Tanggal) upd('tgl', fmtTgl(x.Tanggal).length * 7 + 26);
+    if (x.Sales) upd('sales', String(x.Sales).length * 7.2 + 18);
+    if (x.Pembayaran) upd('bayar', String(x.Pembayaran).length * 7.2 + 18);
+    upd('qty', numW(x.Jumlah));
+    upd('hjual', numW(x['Harga Jual']));
+    upd('hargabeli', numW(x['Harga Beli']));
+    upd('disc', numW(x.Discount));
+    upd('total', numW(x.Total));
+    const hpp = N(x.Jumlah) * N(x['Harga Beli']);
+    upd('hpp', numW(hpp));
+    upd('profit', numW(N(x.Total) - hpp));
+  }
+  TX_COLS.forEach(c => { w[c.k] = Math.max(40, Math.min(340, w[c.k] | 0)); });
+  return w;
+}
+
+function buildS0RowCache(){
+  const n = materialisedRows.length;
+  const vis = s0Vis;
+  const C = vis.length;
+  if (!n || !C) { s0RowCache = []; return; }
+  const cache = new Array(n);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  for (let i = 0; i < n; i++) {
+    const x = materialisedRows[i];
+    const hpp = N(x.Jumlah) * N(x['Harga Beli']);
+    const pr = N(x.Total) - hpp;
+    const all = {
+      no: i + 1,
+      tgl: fmtTgl(x.Tanggal),
+      faktur: x['No. Faktur'] || '',
+      produk: x.Produk || '',
+      qty: x.Jumlah,
+      satuan: x.Satuan || '',
+      hjual: rp(x['Harga Jual']),
+      hargabeli: rp(x['Harga Beli']),
+      disc: rp(x.Discount),
+      total: rp(x.Total),
+      hpp: rp(hpp),
+      profit: rp(pr),
+      sales: x.Sales || '',
+      bayar: x.Pembayaran || '',
+      customer: x.Customer || '',
+      kdcustomer: x['Kd Customer'] || '',
+      alamat: x.Alamat || ''
+    };
+    let row = '';
+    for (let c = 0; c < C; c++) {
+      const k = vis[c].k;
+      const v = all[k];
+      const isNum = typeof v === 'number';
+      if (k === 'produk' && x.Batal) {
+        row += '<td><span class="badge-batal">BATAL</span>' + esc(v == null ? '' : String(v)) + '</td>';
+      } else if (isNum) {
+        row += '<td class="num">' + v + '</td>';
+      } else {
+        const s = v == null ? '' : String(v);
+        if (s.length > 10) row += '<td title="' + esc(s) + '">' + esc(s) + '</td>';
+        else row += '<td>' + esc(s) + '</td>';
+      }
+    }
+    cache[i] = '<tr class="vrow' + (x.Batal ? ' cancelled' : '') + '">' + row + '</tr>';
+  }
+  s0RowCache = cache;
+}
+
+function buildPanelS0(){
+  const box = document.getElementById('s0box'); if (!box) return;
+  s0Vis = TX_COLS.filter(c => colVis[c.k]);
+  const head = s0Vis.map(c => '<th>' + c.label + '</th>').join('');
+  const totMap = {no:'TOTAL',tgl:'',faktur:'',produk:'',qty:R.qty||0,satuan:'',hjual:'',hargabeli:'',disc:'',
+    total:rp(R.sales||0),hpp:rp(R.hpp||0),profit:rp(R.profit||0),sales:'',bayar:'',customer:'',kdcustomer:'',alamat:''};
+  s0FootHtml = s0Vis.map(c => '<td class="num">' + totMap[c.k] + '</td>').join('');
+  s0Cols = s0Vis.map(c => '<col style="width:' + (s0Widths[c.k] || 90) + 'px">').join('');
+  box.innerHTML = '<table style="table-layout:fixed;contain:layout style"><colgroup>' + s0Cols + '</colgroup><thead><tr>' + head + '</tr></thead><tbody id="s0tbody"></tbody></table>';
+  const ft = document.getElementById('s0foot');
+  if (ft) ft.innerHTML = '<colgroup>' + s0Cols + '</colgroup><tfoot><tr>' + s0FootHtml + '</tr></tfoot>';
+  buildS0RowCache();
+  if (!box._vb){
+    box._vb = true;
+    let lastTop = -1;
+    box.onscroll = function(){
+      const fw = document.getElementById('s0footwrap'); if (fw) fw.scrollLeft = box.scrollLeft;
+      if (box._raf) return;
+      box._raf = true;
+      requestAnimationFrame(function(){
+        box._raf = false;
+        const top = (box.scrollTop / ROW_H) | 0;
+        if (top === lastTop) return;
+        lastTop = top;
+        s0Render();
+      });
+    };
+  }
+  box.scrollTop = 0;
+  s0Render();
+}
+
+function s0Render(){
+  const box = document.getElementById('s0box'), tb = document.getElementById('s0tbody');
+  if (!box || !tb) return;
+  const n = materialisedRows.length, C = s0Vis.length;
+  if (!n){ tb.innerHTML = ''; return; }
+  if (!s0RowCache || s0RowCache.length !== n) buildS0RowCache();
+  const vh = box.clientHeight || 600;
+  const vis = Math.max(1, ((vh / ROW_H) | 0) + 1);
+  let top = ((box.scrollTop / ROW_H) | 0) - OVERSCAN;
+  if (top < 0) top = 0;
+  const maxTop = Math.max(0, n - vis - OVERSCAN);
+  if (top > maxTop) top = maxTop;
+  const cnt = Math.min(vis + OVERSCAN * 2, n - top);
+  const end = top + cnt;
+  const parts = new Array(cnt + 2);
+  parts[0] = '<tr class="vspace"><td colspan="' + C + '" style="height:' + (top * ROW_H) + 'px"></td></tr>';
+  const cache = s0RowCache;
+  for (let i = 0, r = top; r < end; i++, r++) {
+    parts[i + 1] = cache[r];
+  }
+  parts[cnt + 1] = '<tr class="vspace"><td colspan="' + C + '" style="height:' + (Math.max(0, n - end) * ROW_H) + 'px"></td></tr>';
+  tb.innerHTML = parts.join('');
+}
+
+/* =======================================================================
+   TAB FAKTUR
+   ======================================================================= */
+const F_COLS = [
+  {k:'no',       label:'NO',             w:44},
+  {k:'tgl',      label:'TANGGAL',        w:95},
+  {k:'faktur',   label:'NO. FAKTUR',     w:115},
+  {k:'produk',   label:'PRODUK',         w:150},
+  {k:'qty',      label:'QTY',            w:55},
+  {k:'satuan',   label:'SATUAN',         w:62},
+  {k:'hjual',    label:'HARGA JUAL',     w:100},
+  {k:'hargabeli',label:'HARGA BELI',     w:100},
+  {k:'disc',     label:'DISC',           w:85},
+  {k:'total',    label:'TOTAL',          w:105},
+  {k:'nominal',  label:'NOMINAL FAKTUR', w:125},
+  {k:'profit',   label:'PROFIT',         w:105},
+  {k:'sales',    label:'SALES',          w:80},
+  {k:'bayar',    label:'PEMBAYARAN',     w:100},
+  {k:'customer', label:'CUSTOMER',       w:150},
+  {k:'alamat',   label:'ALAMAT',         w:180}
+];
+const F_MINW = F_COLS.reduce((a,c) => a + c.w, 0);
+const F_ROW_H = 34, F_OVERSCAN = 10;
+
+let fFilters  = {q:'', from:'', to:'', sales:'', payment:'', product:''};
+let fView     = [];
+let fTotals   = {qty:0,total:0,nominal:0,profit:0,faktur:0,baris:0};
+let fRowCache = null;
+let fSourceRows = null, fSourceVersion = -1;
+let fBuildToken = 0, fSearchTimer = null;
+let _modalFaktur = null;
+
+function populateFakturSales(arr){
+  const sel = document.getElementById('fSales'); if (!sel) return;
+  const cur = sel.value;
+  const sales = [...new Set(arr.map(r => U(r.sales)).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Semua Sales</option>' +
+    sales.map(s => '<option value="' + s + '">' + s + '</option>').join('');
+  sel.value = sales.includes(cur) ? cur : '';
+}
+
+async function buildFakturView(){
+  try {
+    const box = document.getElementById('s1box'); if (!box) return;
+    const token = ++fBuildToken;
+
+    if (fSourceVersion !== dataVersion || !fSourceRows){
+      fSourceRows = useIDB ? await db.tx.toArray() : rows.slice();
+      fSourceVersion = dataVersion;
+      populateFakturSales(fSourceRows);
+    }
+    if (token !== fBuildToken) return;
+
+    const src = (fSourceRows || []).filter(r => !filters.month || monthKey(r.tanggal) === filters.month);
+    const q = U(fFilters.q);
+    const fromTs = fFilters.from ? new Date(fFilters.from + 'T00:00:00').getTime() : null;
+    const toTs   = fFilters.to   ? new Date(fFilters.to   + 'T23:59:59').getTime() : null;
+
+    let arr = src;
+    if (fFilters.sales)   arr = arr.filter(r => U(r.sales)      === U(fFilters.sales));
+    if (fFilters.payment) arr = arr.filter(r => U(r.pembayaran) === U(fFilters.payment));
+    if (fFilters.product) arr = arr.filter(r => fFilters.product === 'FITRI'
+                                                ? isFitriProduct(r.produk)
+                                                : !isFitriProduct(r.produk));
+    if (fromTs != null || toTs != null){
+      arr = arr.filter(r => {
+        let t = (r._ts != null) ? r._ts : null;
+        if (t == null){ const d = toDate(r.tanggal); t = d ? d.getTime() : null; }
+        if (t == null) return false;
+        if (fromTs != null && t < fromTs) return false;
+        if (toTs   != null && t > toTs)   return false;
+        return true;
+      });
+    }
+    if (q){
+      arr = arr.filter(r =>
+        U(r.faktur).includes(q) || U(r.customer).includes(q) ||
+        U(r.kdCustomer).includes(q) || U(r.alamat).includes(q)
+      );
+    }
+
+    const sorted = arr.slice().sort((a,b) => (b._ts || 0) - (a._ts || 0));
+    const groups = new Map();
+    for (const r of sorted){
+      const k = String(r.faktur || '(TANPA FAKTUR)');
+      let g = groups.get(k);
+      if (!g){ g = {rows:[]}; groups.set(k, g); }
+      g.rows.push(r);
+    }
+
+    const view = [];
+    let no = 0, sumQty = 0, sumTotal = 0, sumNominal = 0, sumProfit = 0;
+    for (const [k, g] of groups){
+      let nom = 0;
+      for (const r of g.rows){ if (!N(r.batal)) nom += N(r.total); }
+      sumNominal += nom;
+      ++no;
+      for (let i = 0; i < g.rows.length; i++){
+        const r = g.rows[i];
+        const isBatal = N(r.batal) ? 1 : 0;
+        const hpp    = N(r.jumlah) * N(r.hargaBeli);
+        const profit = N(r.total) - hpp;
+        if (!isBatal){
+          sumQty   += N(r.jumlah);
+          sumTotal += N(r.total);
+          sumProfit += profit;
+        }
+        const atas = (i === 0 || k === '(TANPA FAKTUR)');   // data faktur cukup di baris teratas
+        view.push({
+          rowId:     (r.id != null ? r.id : r._id),
+          no:        atas ? no : '',
+          tgl:       atas ? fmtTgl(r.tanggal) : '',
+          faktur:    atas ? (r.faktur || '') : '',
+          fakturKey: k,
+          produk:    r.produk || '',
+          qty:       N(r.jumlah),
+          satuan:    r.satuan || '',
+          hjual:     rp(r.hargaJual),
+          hargabeli: rp(r.hargaBeli),
+          disc:      rp(r.discount),
+          total:     rp(r.total),
+          nominal:   (i === 0 ? rp(nom) : ''),   // ← hanya baris teratas grup
+          profit:    rp(profit),
+          sales:     atas ? (r.sales || '') : '',
+          bayar:     atas ? (r.pembayaran || '') : '',
+          customer:  atas ? (r.customer || '') : '',
+          alamat:    atas ? (r.alamat || '') : '',
+          batal:     isBatal
+        });
+      }
+    }
+    fView   = view;
+    fTotals = {qty:sumQty, total:sumTotal, nominal:sumNominal,
+               profit:sumProfit, faktur:groups.size, baris:view.length};
+    fRowCache = null;
+
+    const fi = document.getElementById('fInfo');
+    if (fi) fi.textContent = fTotals.faktur.toLocaleString('id-ID') + ' faktur • ' +
+                             fTotals.baris.toLocaleString('id-ID') + ' baris';
+
+    renderFakturTable();
+  } catch(err){
+    console.error('buildFakturView ERROR:', err);
+    alert('Gagal membangun tab FAKTUR:\n\n' + (err && err.message ? err.message : err));
+  }
+}
+
+function fakturColgroupHtml(){
+  return F_COLS.map(c => '<col style="width:' + c.w + 'px">').join('');
+}
+function fakturHeadHtml(){
+  return F_COLS.map(c => '<th>' + c.label + '</th>').join('');
+}
+
+function renderFakturTable(){
+  const box = document.getElementById('s1box'); if (!box) return;
+  box.innerHTML = '<table style="table-layout:fixed;min-width:' + F_MINW + 'px"><colgroup>' +
+    fakturColgroupHtml() + '</colgroup><thead><tr>' + fakturHeadHtml() +
+    '</tr></thead><tbody id="s1tbody"></tbody></table>';
+
+  const ft = document.getElementById('s1foot');
+  if (ft){
+    ft.style.minWidth = F_MINW + 'px';
+    ft.innerHTML = '<colgroup>' + fakturColgroupHtml() + '</colgroup><tfoot><tr>' +
+      F_COLS.map(c => {
+        let v = '';
+        if (c.k === 'no')           v = 'TOTAL';
+        else if (c.k === 'qty')     v = (fTotals.qty || 0).toLocaleString('id-ID');
+        else if (c.k === 'total')   v = rp(fTotals.total || 0);
+        else if (c.k === 'nominal') v = rp(fTotals.nominal || 0);
+        else if (c.k === 'profit')  v = rp(fTotals.profit || 0);
+        return '<td class="num">' + v + '</td>';
+      }).join('') + '</tr></tfoot>';
+  }
+
+  if (!box._vb){
+    box._vb = true;
+    box.addEventListener('click', function(e){
+      const tr = e.target.closest('tr.faktur-row');
+      if (!tr) return;
+      const fn = tr.getAttribute('data-faktur');
+      if (fn) openFakturModal(fn);
+    });
+    let lastTop = -1;
+    box.onscroll = function(){
+      const fw = document.getElementById('s1footwrap');
+      if (fw) fw.scrollLeft = box.scrollLeft;
+      if (box._raf) return;
+      box._raf = true;
+      requestAnimationFrame(function(){
+        box._raf = false;
+        const top = (box.scrollTop / F_ROW_H) | 0;
+        if (top === lastTop) return;
+        lastTop = top;
+        fRender();
+      });
+    };
+  }
+  box.scrollTop = 0;
+  buildFakturCache();
+  fRender();
+}
+
+function buildFakturCache(){
+  const n = fView.length;
+  if (!n){ fRowCache = []; return; }
+  const cache = new Array(n);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const tdTxt = s => {
+    s = (s == null) ? '' : String(s);
+    return s.length > 8 ? '<td title="' + esc(s) + '">' + esc(s) + '</td>' : '<td>' + esc(s) + '</td>';
+  };
+  for (let i = 0; i < n; i++){
+    const x = fView[i];
+    const trCls = 'vrow faktur-row' + (x.batal ? ' cancelled' : '');
+    const produkCell = '<td>' + (x.batal ? '<span class="badge-batal">BATAL</span>' : '') + esc(x.produk) + '</td>';
+    const inner =
+      '<td class="num">' + x.no + '</td>' +
+      tdTxt(x.tgl) +
+      tdTxt(x.faktur) +
+      produkCell +
+      '<td class="num">' + x.qty + '</td>' +
+      tdTxt(x.satuan) +
+      '<td class="num">' + x.hjual + '</td>' +
+      '<td class="num">' + x.hargabeli + '</td>' +
+      '<td class="num">' + x.disc + '</td>' +
+      '<td class="num">' + x.total + '</td>' +
+      '<td class="num">' + x.nominal + '</td>' +
+      '<td class="num">' + x.profit + '</td>' +
+      tdTxt(x.sales) +
+      tdTxt(x.bayar) +
+      tdTxt(x.customer) +
+      tdTxt(x.alamat);
+    cache[i] = '<tr class="' + trCls + '" data-faktur="' + esc(x.fakturKey) + '" title="Klik untuk buka detail faktur">' + inner + '</tr>';
+  }
+  fRowCache = cache;
+}
+
+function fRender(){
+  const box = document.getElementById('s1box'), tb = document.getElementById('s1tbody');
+  if (!box || !tb) return;
+  const n = fView.length, C = F_COLS.length;
+  if (!n){ tb.innerHTML = ''; return; }
+  if (!fRowCache || fRowCache.length !== n) buildFakturCache();
+  const vh  = box.clientHeight || 600;
+  const vis = Math.max(1, ((vh / F_ROW_H) | 0) + 1);
+  let top = ((box.scrollTop / F_ROW_H) | 0) - F_OVERSCAN;
+  if (top < 0) top = 0;
+  const maxTop = Math.max(0, n - vis - F_OVERSCAN);
+  if (top > maxTop) top = maxTop;
+  const cnt = Math.min(vis + F_OVERSCAN * 2, n - top);
+  const end = top + cnt;
+  const parts = new Array(cnt + 2);
+  parts[0] = '<tr class="vspace"><td colspan="' + C + '" style="height:' + (top * F_ROW_H) + 'px"></td></tr>';
+  const cache = fRowCache;
+  for (let i = 0, r = top; r < end; i++, r++) parts[i + 1] = cache[r];
+  parts[cnt + 1] = '<tr class="vspace"><td colspan="' + C + '" style="height:' +
+                   (Math.max(0, n - end) * F_ROW_H) + 'px"></td></tr>';
+  tb.innerHTML = parts.join('');
+}
+
+function onFakturSearch(v){
+  fFilters.q = v;
+  clearTimeout(fSearchTimer);
+  fSearchTimer = setTimeout(() => buildFakturView(), 180);
+}
+function onFakturFilter(){
+  fFilters.from    = document.getElementById('fFrom').value;
+  fFilters.to      = document.getElementById('fTo').value;
+  fFilters.sales   = document.getElementById('fSales').value;
+  fFilters.payment = document.getElementById('fPayment').value;
+  fFilters.product = document.getElementById('fProduct').value;
+  buildFakturView();
+}
+function resetFakturFilter(){
+  fFilters = {q:'', from:'', to:'', sales:'', payment:'', product:''};
+  ['fSearch','fFrom','fTo','fSales','fPayment','fProduct'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  buildFakturView();
+}
+
+/* =======================================================================
+   MODAL DETAIL FAKTUR + BATAL PER ITEM
+   ======================================================================= */
+function openFakturModal(fakturKey){
+  if (!fakturKey) return;
+  _modalFaktur = fakturKey;
+  renderFakturModal();
+  document.getElementById('fakturModal').style.display = 'flex';
+}
+
+function closeFakturModal(){
+  document.getElementById('fakturModal').style.display = 'none';
+  _modalFaktur = null;
+}
+
+function renderFakturModal(){
+  if (!_modalFaktur) return;
+  const src = fSourceRows || [];
+  const items = src.filter(r => String(r.faktur || '(TANPA FAKTUR)') === _modalFaktur);
+  items.sort((a,b) => (b._ts||0) - (a._ts||0));
+
+  const first = items[0] || {};
+  document.getElementById('mFakturNo').textContent = _modalFaktur;
+  document.getElementById('mToko').textContent =
+    (first.customer || 'Tanpa Customer') + (first.alamat ? ' • ' + first.alamat : '');
+
+  let qtyAktif = 0, totalAktif = 0, profitAktif = 0, totalAll = 0, cntAktif = 0, cntBatal = 0;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const rowsHtml = items.map((r, i) => {
+    const hpp = N(r.jumlah) * N(r.hargaBeli);
+    const prof = N(r.total) - hpp;
+    const isBatal = N(r.batal) ? 1 : 0;
+    totalAll += N(r.total);
+    if (!isBatal){
+      qtyAktif += N(r.jumlah);
+      totalAktif += N(r.total);
+      profitAktif += prof;
+      cntAktif++;
+    } else {
+      cntBatal++;
+    }
+    const id = (r.id != null ? r.id : r._id) ?? '';
+    return '<tr class="' + (isBatal ? 'cancelled' : '') + '">' +
+      '<td class="num">' + (i+1) + '</td>' +
+      '<td>' + esc(r.tanggal ? fmtTgl(r.tanggal) : '') + '</td>' +
+      '<td>' + esc(r.produk || '') + '</td>' +
+      '<td class="num">' + N(r.jumlah) + '</td>' +
+      '<td>' + esc(r.satuan || '') + '</td>' +
+      '<td class="num">' + rp(r.hargaJual) + '</td>' +
+      '<td class="num">' + rp(r.hargaBeli) + '</td>' +
+      '<td class="num">' + rp(r.discount) + '</td>' +
+      '<td class="num">' + rp(r.total) + '</td>' +
+      '<td class="num">' + rp(prof) + '</td>' +
+      '<td style="text-align:center;white-space:nowrap">' +
+        (isBatal
+          ? '<span class="badge-batal">BATAL</span>'
+          : '<input type="checkbox" class="rowSelectBatal" data-id="' + id + '" onchange="onRowSelectChange()">') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+
+  const selectableCount = items.filter(r => !N(r.batal)).length;
+
+  document.getElementById('mBody').innerHTML =
+    '<table><thead><tr>' +
+    '<th>NO</th><th>TANGGAL</th><th>PRODUK</th><th>QTY</th><th>SATUAN</th>' +
+    '<th>HARGA JUAL</th><th>HARGA BELI</th><th>DISC</th><th>TOTAL</th><th>PROFIT</th>' +
+    '<th class="selcol"><small>PILIH</small>' +
+      (selectableCount ? '<input type="checkbox" id="mSelectAll" onchange="toggleSelectAllBatal(this)" title="Pilih semua">' : '') +
+    '</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+
+  document.getElementById('mSummary').innerHTML =
+    'Aktif: <b>' + cntAktif + '</b> item' +
+    (cntBatal ? ' • <span style="color:#dc2626">Batal: <b>' + cntBatal + '</b> item</span>' : '') +
+    ' • Qty aktif: <b>' + qtyAktif.toLocaleString('id-ID') + '</b>' +
+    ' • Total aktif: <b>' + rp(totalAktif) + '</b>' +
+    ' • Profit aktif: <b>' + rp(profitAktif) + '</b>';
+  
+  // Update button visibility & select-all state
+  syncSelectAllState();
+  updateBatalButtonVisibility();
+}
+
+function onRowSelectChange(){
+  syncSelectAllState();
+  updateBatalButtonVisibility();
+}
+
+function toggleSelectAllBatal(el){
+  const mBody = document.getElementById('mBody');
+  if (!mBody) return;
+  const checked = el.checked;
+  mBody.querySelectorAll('input.rowSelectBatal').forEach(cb => { cb.checked = checked; });
+  updateBatalButtonVisibility();
+}
+
+function syncSelectAllState(){
+  const mBody = document.getElementById('mBody');
+  const selectAll = document.getElementById('mSelectAll');
+  if (!mBody || !selectAll) return;
+  const boxes = Array.from(mBody.querySelectorAll('input.rowSelectBatal'));
+  const checkedCount = boxes.filter(cb => cb.checked).length;
+  selectAll.checked = boxes.length > 0 && checkedCount === boxes.length;
+  selectAll.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
+}
+
+function updateBatalButtonVisibility(){
+  const mBody = document.getElementById('mBody');
+  const btn = document.getElementById('btalBtn');
+  if (!mBody || !btn) return;
+  const checkboxes = mBody.querySelectorAll('input.rowSelectBatal');
+  const checkedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+  btn.style.display = checkedCount ? 'inline-block' : 'none';
+  btn.textContent = checkedCount ? ('❌ Batalkan Terpilih (' + checkedCount + ')') : '❌ Batalkan Terpilih';
+}
+
+async function cancelSelectedTransactions(){
+  const mBody = document.getElementById('mBody');
+  if (!mBody) return;
+  const checkboxes = mBody.querySelectorAll('input.rowSelectBatal');
+  const selectedIds = Array.from(checkboxes)
+    .filter(cb => cb.checked)
+    .map(cb => cb.dataset.id)
+    .filter(id => id && id !== '');
+  
+  if (!selectedIds.length) {
+    alert('Tidak ada transaksi yang dipilih.');
+    return;
+  }
+  
+  const confirm_msg = `Batalkan ${selectedIds.length} transaksi terpilih?\n\nTransaksi yang dibatalkan akan ditandai strikethrough dan tidak akan dihitung di summary.`;
+  if (!confirm(confirm_msg)) return;
+  
+  try {
+    for (const id of selectedIds){
+      if (useIDB){
+        await db.tx.update(Number(id), { batal: 1 });
+      } else {
+        const r = rows.find(x => String(x._id) === String(id));
+        if (r) r.batal = 1;
+      }
+    }
+    // Refresh semua view
+    await refreshAfterDataChange();
+    // Refetch dan re-render
+    fSourceRows = useIDB ? await db.tx.toArray() : rows.slice();
+    fSourceVersion = dataVersion;
+    renderFakturModal();
+    setStatus(`✓ ${selectedIds.length} transaksi dibatalkan dan ditandai strikethrough.`);
+  } catch(err){
+    console.error('cancelSelectedTransactions ERROR:', err);
+    alert('Gagal membatalkan transaksi:\n\n' + (err && err.message ? err.message : err));
+  }
+}
+
+/* =======================================================================
+   SAVE EXCEL
+   ======================================================================= */
+function saveExcel(){
+  if (!materialisedRows.length) return;
+  const w = XLSX.utils.book_new();
+  const s0Head = ['NO','TANGGAL','NO. FAKTUR','PRODUK','QTY','SATUAN','HARGA JUAL','HARGA BELI','DISC','TOTAL','HPP','PROFIT','SALES','PEMBAYARAN','CUSTOMER','KODE CUSTOMER','ALAMAT','STATUS'];
+  const s0Data = materialisedRows.map((x,i) => {
+    const pr = N(x.Total) - N(x.Jumlah) * N(x['Harga Beli']);
+    return [i+1, fmtTgl(x.Tanggal), x['No. Faktur'], x.Produk, x.Jumlah, x.Satuan||'', x['Harga Jual'], x['Harga Beli'], x.Discount, x.Total,
+      N(x.Jumlah) * N(x['Harga Beli']), pr, x.Sales, x.Pembayaran, x.Customer||'', x['Kd Customer']||'', x.Alamat||'', x.Batal ? 'BATAL' : ''];
+  });
+  const totalRow = ['TOTAL', '', '', '', R.qty||0, '', '', '', '', R.sales||0, R.hpp||0, R.profit||0, '', '', '', '', '', ''];
+  const ws = XLSX.utils.aoa_to_sheet([s0Head, ...s0Data, totalRow]);
+  XLSX.utils.book_append_sheet(w, ws, 'Transaksi');
+  XLSX.writeFile(w, 'Rekap_Penjualan_Hasil.xlsx');
+}
+
+async function restoreFromDB(){
+  if (!useIDB) return;
+  try {
+    const total = await db.tx.count();
+    if (!total) return;
+    const metaFilters = await db.meta.get('filters');
+    if (metaFilters && metaFilters.value) filters = metaFilters.value;
+    const products = ((await db.meta.get('products')) || {}).value || [];
+    const sales    = ((await db.meta.get('sales'))    || {}).value || [];
+    const months   = ((await db.meta.get('months'))   || {}).value || [];
+    populateFiltersFromMeta({products, sales, months});
+    document.getElementById('summary').style.display = 'block';
+    document.getElementById('result').style.display   = 'block';
+    document.getElementById('save').disabled          = false;
+    buildColPicker();
+    await applyFilters();
+    showActiveTab();
+    setStatus('Data dari IndexedDB dimuat: ' + total.toLocaleString('id-ID') + ' baris (persistensi aktif).');
+  } catch(e){
+    console.warn('restoreFromDB gagal', e);
+  }
+}
+
+window.addEventListener('resize', () => {
+  const b = document.getElementById('s0box');
+  if (b && document.getElementById('panel_s0').offsetParent !== null) requestAnimationFrame(s0Render);
+  const b1 = document.getElementById('s1box');
+  if (b1 && document.getElementById('panel_s1').offsetParent !== null) requestAnimationFrame(fRender);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('fakturModal').style.display === 'flex'){
+    closeFakturModal();
+  }
+});
+
+(async function init(){
+  await initDB();
+  await restoreFromDB();
+})();
+
+
+try {
+  Object.assign(window, {
+    toggleDd: toggleDd, closeDd: closeDd, processFile: processFile, saveExcel: saveExcel,
+    deleteMonthData: deleteMonthData, show: show, onFakturSearch: onFakturSearch,
+    onFakturFilter: onFakturFilter, resetFakturFilter: resetFakturFilter,
+    toggleFilterPicker: toggleFilterPicker, toggleColPicker: toggleColPicker,
+    applyFilters: applyFilters, resetFilters: resetFilters, onColChange: onColChange,
+    closeFakturModal: closeFakturModal, cancelSelectedTransactions: cancelSelectedTransactions,
+    onRowSelectChange: onRowSelectChange, toggleSelectAllBatal: toggleSelectAllBatal
+  });
+  window.__getPenjualanForRekon = async function(){
+    try{
+      var src = (useIDB && db) ? await db.tx.toArray() : rows.slice();
+      return src.map(function(r){return {
+        'TANGGAL': r.tanggal ?? r.Tanggal ?? '',
+        'NO. FAKTUR': r.faktur ?? r['No. Faktur'] ?? '',
+        'PRODUK': r.produk ?? r.Produk ?? '',
+        'QTY': N(r.jumlah ?? r.Jumlah),
+        'TOTAL': N(r.total ?? r.Total),
+        'SALES': r.sales ?? r.Sales ?? '',
+        'PEMBAYARAN': r.pembayaran ?? r.Pembayaran ?? '',
+        'CUSTOMER': r.customer ?? r.Customer ?? '',
+        'KODE CUSTOMER': r.kdCustomer ?? r['Kd Customer'] ?? '',
+        'ALAMAT': r.alamat ?? r.Alamat ?? '',
+        'BATAL': r.batal ? 1 : 0,
+        'SATUAN': r.satuan ?? '',
+        'HARGA JUAL': N(r.hargaJual)
+      };});
+    }catch(e){ return []; }
+  };
+  window.__pjOnShow = function(){
+    try { var p0 = document.getElementById('panel_s0');
+      if (p0 && p0.offsetParent !== null) requestAnimationFrame(s0Render); } catch(e){}
+    try { var p1 = document.getElementById('panel_s1');
+      if (p1 && p1.offsetParent !== null) requestAnimationFrame(fRender); } catch(e){}
+  };
+} catch(e){ console.warn('expose PJ', e); }
+
+})();</script>
+<script>
+(function(){
+  if(!('serviceWorker' in navigator)||!/^https?:/.test(location.protocol))return;
+  navigator.serviceWorker.register('sw.js').catch(console.warn);
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();  // minta data tidak dihapus otomatis
+  var janji,b=document.createElement('button');b.type='button';b.textContent='📲 Install';b.hidden=true;
+  b.style.cssText='margin-left:6px;padding:4px 10px;font:600 11px system-ui;border:0;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer';
+  document.querySelector('.main-tabbar').appendChild(b);
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();janji=e;b.hidden=false});
+  b.onclick=function(){if(janji){janji.prompt();janji=null;b.hidden=true}};
+  window.addEventListener('appinstalled',function(){b.hidden=true});
+})();
+</script>
+</body>
+</html>

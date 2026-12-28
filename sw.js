@@ -1,8 +1,10 @@
 // Ambil dari internet dulu (agar update langsung terpakai); kalau offline pakai salinan tersimpan.
-var CACHE='rekons-v1';
+var CACHE='rekons-v2';
 var AWAL=[
  "./",
  "index.html",
+ "penjualan.html",
+ "uangmasuk.html",
  "manifest.webmanifest",
  "icon-192.png",
  "icon-512.png",
