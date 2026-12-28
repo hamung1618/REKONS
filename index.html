@@ -691,9 +691,10 @@ body{background:#f4f7fb;color:#172033;font-family:Arial,Helvetica,sans-serif}
             <th>Minyak (Cash+Trf)</th>
             <th>Rupa Rupa (Cash+Trf)</th>
             <th>Total Pembayaran</th>
+            <th>Aksi</th>
           </tr>
         </thead>
-        <tbody id="harianBody"><tr><td colspan="8" class="empty">Upload file Excel untuk menampilkan data harian.</td></tr></tbody>
+        <tbody id="harianBody"><tr><td colspan="9" class="empty">Upload file Excel untuk menampilkan data harian.</td></tr></tbody>
       </table>
     </div></div>
   </section>
@@ -2303,31 +2304,39 @@ function populateSalesFilter() {
     select.innerHTML = '<option value="">Semua Sales</option>';
     [...salesSet].sort().forEach(s => { select.innerHTML += `<option value="${s}">${s}</option>`; });
 }
+const NAMA_BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const ID_FILTER_BULAN=['filterBulanDetail','filterBulanHarian','filterBulanBulanan','filterBulanRekap'];
+let bulanDipilih=null; // null = otomatis bulan terkini, '' = semua bulan
+const monthKey=x=>{const p=String(x.Tanggal).split('/');return p.length===3?p[2]+'-'+p[1]:''};
+const monthLabel=k=>NAMA_BULAN[+k.slice(5)-1]+' '+k.slice(0,4);
+const daftarBulan=()=>[...new Set(state.rows.map(monthKey).filter(Boolean))].sort();
 function populateDateFilter() {
-    const dateSet = new Set(state.daily.map(x => x.Tanggal));
     const select = document.getElementById('harianFilterTanggal');
-    select.innerHTML = '<option value="">Semua Tanggal</option>';
-    [...dateSet].sort().forEach(tgl => { select.innerHTML += `<option value="${tgl}">${tgl}</option>`; });
+    const lama = select.value;
+    const dates = buildDaily(getFilteredRowsByMonth(document.getElementById('filterBulanHarian').value)).map(x => x.Tanggal);
+    select.innerHTML = '<option value="">Semua Tanggal</option>' + dates.map(t => `<option value="${t}">${t}</option>`).join('');
+    select.value = dates.includes(lama) ? lama : '';
 }
 function populateMonthFilters() {
-    const months = [
-        {val:'01', name:'Januari'}, {val:'02', name:'Februari'}, {val:'03', name:'Maret'},
-        {val:'04', name:'April'}, {val:'05', name:'Mei'}, {val:'06', name:'Juni'},
-        {val:'07', name:'Juli'}, {val:'08', name:'Agustus'}, {val:'09', name:'September'},
-        {val:'10', name:'Oktober'}, {val:'11', name:'November'}, {val:'12', name:'Desember'}
-    ];
-    const html = '<option value="">Semua Bulan</option>' + months.map(m => `<option value="${m.val}">${m.name}</option>`).join('');
-    document.getElementById('filterBulanDetail').innerHTML = html;
-    document.getElementById('filterBulanHarian').innerHTML = html;
-    document.getElementById('filterBulanBulanan').innerHTML = html;
-    document.getElementById('filterBulanRekap').innerHTML = html;
+    const list = daftarBulan();
+    if (bulanDipilih === null || (bulanDipilih && !list.includes(bulanDipilih))) bulanDipilih = null;
+    const aktif = bulanDipilih === null ? (list[list.length-1] || '') : bulanDipilih;
+    const opsi = list.map(k => `<option value="${k}">${monthLabel(k)}</option>`).join('');
+    ID_FILTER_BULAN.forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = '<option value="">Semua Bulan</option>' + opsi;
+        el.value = aktif;
+    });
+    document.getElementById('deleteMonth').innerHTML = '<option value="">Semua Bulan</option>' + opsi;
 }
 function getFilteredRowsByMonth(month) {
-    if (!month) return state.rows;
-    return state.rows.filter(x => {
-        const parts = x.Tanggal.split('/');
-        return parts.length === 3 && parts[1] === month;
-    });
+    return month ? state.rows.filter(x => monthKey(x) === month) : state.rows;
+}
+function pilihBulan(value) {
+    bulanDipilih = value;
+    ID_FILTER_BULAN.forEach(id => { document.getElementById(id).value = value; });
+    populateDateFilter();
+    updateKpi(); renderDetail(); renderHarian(); renderBulanan(); renderRekap();
 }
 function renderDetail(){
   const q=document.getElementById('detailSearch').value.toLowerCase().trim();
@@ -2357,7 +2366,7 @@ function renderHarian(){
   const rows = dailyData.filter(x => !tanggalFilter || x.Tanggal === tanggalFilter);
   
   const body=document.getElementById('harianBody');
-  if(!rows.length){body.innerHTML='<tr><td colspan="8" class="empty">Tidak ada data yang cocok.</td></tr>';return}
+  if(!rows.length){body.innerHTML='<tr><td colspan="9" class="empty">Tidak ada data yang cocok.</td></tr>';return}
   
   const totals = rows.reduce((a,x) => {
       a.Faktur += x.Faktur; a.Tagihan += x.Tagihan; a.Piutang += x.Piutang;
@@ -2369,11 +2378,12 @@ function renderHarian(){
     <td>${x.Tanggal}</td><td class="num">${x.Faktur.toLocaleString('id-ID')}</td><td class="num">${money(x.Tagihan)}</td>
     <td class="num">${money(x.Piutang)}</td><td class="num">${money(x.Cash)}</td><td class="num">${money(x.Minyak)}</td>
     <td class="num">${money(x.Rupa)}</td><td class="num">${money(x.Total)}</td>
+    <td class="num"><button type="button" class="action hapus-tgl" data-tgl="${x.Tanggal}" style="color:#c0392b">🗑️ Hapus</button></td>
   </tr>`).join('') +
   `<tr class="total-row">
     <td>GRAND TOTAL</td><td class="num">${totals.Faktur.toLocaleString('id-ID')}</td><td class="num">${money(totals.Tagihan)}</td>
     <td class="num">${money(totals.Piutang)}</td><td class="num">${money(totals.Cash)}</td><td class="num">${money(totals.Minyak)}</td>
-    <td class="num">${money(totals.Rupa)}</td><td class="num">${money(totals.Total)}</td>
+    <td class="num">${money(totals.Rupa)}</td><td class="num">${money(totals.Total)}</td><td></td>
   </tr>`;
 }
 function renderBulanan(){
@@ -2508,8 +2518,8 @@ function showRows(rows){
   state.monthly=buildMonthly(rows);
   
   populateSalesFilter();
-  populateDateFilter();
   populateMonthFilters();
+  populateDateFilter();
   
   updateKpi();renderDetail();renderHarian();renderBulanan();renderRekap();
 }
@@ -2523,6 +2533,7 @@ async function handleFile(file){
   wb.SheetNames.forEach(name=>rows.push(...extractSheet(wb.Sheets[name],name)));
   await umReady;
   const baru=new Set(rows.map(x=>x.Tanggal));
+  bulanDipilih=null;
   showRows(state.rows.filter(x=>!baru.has(x.Tanggal)).concat(rows));
   try{if(umDB)await umDB.kv.put({key:'rows',value:state.rows})}catch(e){alert('Data tampil, tetapi gagal disimpan: '+e.message)}
   document.getElementById('footer').textContent=`File: ${file.name} • ${wb.SheetNames.length} sheet dibaca • hanya baris faktur yang valid yang diekstrak.`;
@@ -2579,52 +2590,52 @@ document.getElementById('exportRekap').onclick=()=>{
 };
 
 document.getElementById('detailSearch').oninput=renderDetail;
-document.getElementById('filterBulanDetail').onchange = () => { updateKpi(); renderDetail(); };
+ID_FILTER_BULAN.forEach(id => { document.getElementById(id).onchange = e => pilihBulan(e.target.value); });
 document.getElementById('detailJenis').onchange=renderDetail;
 document.getElementById('detailKategori').onchange=renderDetail;
 document.getElementById('detailSales').onchange=renderDetail;
-document.getElementById('filterBulanHarian').onchange = () => { renderHarian(); populateDateFilter(); };
 document.getElementById('harianFilterTanggal').onchange=renderHarian;
-document.getElementById('filterBulanBulanan').onchange = renderBulanan;
-document.getElementById('filterBulanRekap').onchange = renderRekap;
 document.getElementById('rekapSearch').oninput=renderRekap;
 
 document.getElementById('clearFilter').onclick=()=>{
     document.getElementById('detailSearch').value='';
-    document.getElementById('filterBulanDetail').value='';
     document.getElementById('detailJenis').value='';
     document.getElementById('detailKategori').value='';
     document.getElementById('detailSales').value='';
-    updateKpi();
-    renderDetail();
+    bulanDipilih=null;
+    populateMonthFilters();
+    pilihBulanOtomatis();
 };
 
-document.getElementById('clearDataBtn').onclick = () => {
-    const monthSelect = document.getElementById('deleteMonth');
-    const month = monthSelect.value;
-    
-    if(!month) {
-        if(confirm('Apakah Anda yakin ingin menghapus SEMUA data?')) {
-            state.rows = []; state.rekap = []; state.daily = []; state.monthly = [];
-            updateKpi(); renderDetail(); renderHarian(); renderBulanan(); renderRekap();
-            populateSalesFilter(); populateDateFilter(); populateMonthFilters();
-            document.getElementById('footer').textContent = 'Semua data berhasil dihapus.';
-        }
-    } else {
-        const monthName = monthSelect.options[monthSelect.selectedIndex].text;
-        if(confirm(`Apakah Anda yakin ingin menghapus data untuk bulan ${monthName}?`)) {
-            state.rows = state.rows.filter(x => {
-                const parts = x.Tanggal.split('/');
-                return parts.length === 3 && parts[1] !== month;
-            });
-            state.rekap = buildRekap(state.rows);
-            state.daily = buildDaily(state.rows);
-            state.monthly = buildMonthly(state.rows);
-            updateKpi(); renderDetail(); renderHarian(); renderBulanan(); renderRekap();
-            populateSalesFilter(); populateDateFilter(); populateMonthFilters();
-            document.getElementById('footer').textContent = `Data bulan ${monthName} berhasil dihapus.`;
-        }
-    }
+function pilihBulanOtomatis(){
+    const otomatis = bulanDipilih === null;
+    pilihBulan(document.getElementById('filterBulanDetail').value);
+    if (otomatis) bulanDipilih = null;
+}
+async function simpanHapus(rows, pesan){
+    try { if (umDB) await umDB.kv.put({key:'rows', value:rows}); }
+    catch(e) { return alert('Gagal menghapus: ' + e.message); }
+    showRows(rows);
+    document.getElementById('footer').textContent = pesan;
+}
+document.getElementById('clearDataBtn').onclick = async () => {
+    await umReady;
+    const month = document.getElementById('deleteMonth').value;
+    const sisa = month ? state.rows.filter(x => monthKey(x) !== month) : [];
+    const nama = month ? 'bulan ' + monthLabel(month) : 'SEMUA bulan';
+    const jumlah = state.rows.length - sisa.length;
+    if (!jumlah) return alert('Belum ada data untuk dihapus.');
+    if (!confirm(`Hapus ${jumlah.toLocaleString('id-ID')} faktur Uang Masuk (${nama})?`)) return;
+    await simpanHapus(sisa, `Data ${nama} berhasil dihapus.`);
+};
+document.getElementById('harianBody').onclick = async e => {
+    const btn = e.target.closest('.hapus-tgl');
+    if (!btn) return;
+    const tgl = btn.dataset.tgl;
+    const sisa = state.rows.filter(x => x.Tanggal !== tgl);
+    const jumlah = state.rows.length - sisa.length;
+    if (!confirm(`Hapus ${jumlah.toLocaleString('id-ID')} faktur Uang Masuk tanggal ${tgl}?`)) return;
+    await simpanHapus(sisa, `Data tanggal ${tgl} berhasil dihapus.`);
 };
 
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');state.currentTab=b.dataset.tab});
